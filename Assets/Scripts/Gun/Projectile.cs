@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using Unity.Netcode;
 
 public class Projectile : Bullet {
 	
@@ -14,11 +15,6 @@ public class Projectile : Bullet {
 	private LayerMask targetLayers;
 	[SerializeField] 
 	private LayerMask ignoreLayers;
-
-	/*public float startForce = 1.0f;
-	public float maxDistance = 10000.0f;
-	public int damage = 1;
-	public GameObject hitEffectPrefab;*/
 
 	private Rigidbody rb;
 	private Vector3 spawnPos;
@@ -33,6 +29,9 @@ public class Projectile : Bullet {
 
     // Use this for initialization
    void Start () {
+		if (!NetworkManager.Singleton.IsServer)
+         return;
+
 		rb.AddForce (transform.forward * StartVelocity, ForceMode.VelocityChange);
 
 		if (ParentInfo.Rigidbody)
@@ -42,6 +41,9 @@ public class Projectile : Bullet {
 	}
 
 	void FixedUpdate() {
+		if (!NetworkManager.Singleton.IsServer)
+         return;
+
 		if (Vector3.Distance (spawnPos, transform.position) > MaxDistance) {
 			Destroy(gameObject);
 		}

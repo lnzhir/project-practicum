@@ -153,5 +153,5 @@ MonoBehaviour:
   target: {fileID: 0}
   minDistance: 2
   maxDistance: 20
-  pitchConstr: {x: -80, y: 80}
+  pitchConstr: {x: -89, y: 89}
   offset: {x: 0, y: 4.5, z: 0}

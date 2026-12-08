@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using Unity.Netcode;
 
 public class Cannon : Gun {
 
@@ -24,7 +25,17 @@ public class Cannon : Gun {
 
 		if (gunData.BulletPrefab) {
 			// выстрел
-			GameObject bulletObject = Instantiate (
+			// GameObject bulletObject = Instantiate (
+			// 	gunData.BulletPrefab, 
+			// 	transform.position, 
+			// 	Quaternion.Euler(
+			// 		transform.eulerAngles.x + s1,
+			// 		transform.eulerAngles.y + s2,
+			// 		0
+			// 	)
+			// );
+
+			GameObject bulletObject = NetworkObjectSpawner.SpawnNewNetworkObject(
 				gunData.BulletPrefab, 
 				transform.position, 
 				Quaternion.Euler(

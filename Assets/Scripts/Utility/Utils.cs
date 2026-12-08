@@ -1,9 +1,15 @@
-﻿using System.Collections;
+﻿using System;
 using System.Collections.Generic;
+using System.Net;
+using System.Net.Sockets;
 using UnityEngine;
+using Unity.Collections;
+
+using Unity.Netcode;
 
 public class Utils {
 	public const float airDensity = 1.225f;
+	public const float MS2KMH = 3.6f;
 
 	public static float Angle(Vector2 vec1, Vector2 vec2) {
 		return Mathf.Atan2 (vec2.y, vec2.x) - Mathf.Atan2 (vec1.y, vec1.x);
@@ -110,5 +116,42 @@ public class Utils {
 			ScaleTree(child, factor);
 		}
 		
+	}
+
+	public static void SetCursorVisible(bool isVisible)
+	{
+		Cursor.visible = isVisible;
+		Cursor.lockState = Cursor.visible
+				? CursorLockMode.None
+				: CursorLockMode.Locked;            
+	}
+
+	public static bool IsHostAvailable(IPAddress iPAddress, int port)
+	{
+		if (port is < 1 or > 65535)
+			throw new ArgumentOutOfRangeException(nameof(port));
+
+		using var socket = new Socket(
+			AddressFamily.InterNetwork,
+			SocketType.Dgram,
+			ProtocolType.Udp);
+
+		try
+		{
+			socket.Bind(new IPEndPoint(iPAddress, port));
+			return true;
+		}
+		catch (SocketException e) when (
+			e.SocketErrorCode == SocketError.AddressAlreadyInUse)
+		{
+			return false;
+		}
+	}
+
+	public static IEnumerable<T> Enumerate<T>(NetworkList<T> list)
+    where T : unmanaged, IEquatable<T>
+	{
+		for (int i = 0; i < list.Count; i++)
+			yield return list[i];
 	}
 }

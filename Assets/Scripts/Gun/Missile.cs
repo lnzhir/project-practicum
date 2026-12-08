@@ -3,25 +3,34 @@ using UnityEngine;
 public class Missile : Bullet
 {
 	[SerializeField]
-	private MissileData missileData;
+	protected MissileData missileData;
 	[SerializeField] 
-	private LayerMask targetLayers;
+	protected LayerMask targetLayers;
 
-	private Rigidbody rb;
-	private bool launched = false;
-	private Vector3 spawnPos;
+	protected Rigidbody rb;
+	protected bool launched = false;
+	protected bool isThrust = false;
+	protected Vector3 spawnPos;
 
 	public override float Damage { get => missileData.Damage; set {} }
 
 	// Start is called once before the first execution of Update after the MonoBehaviour is created
-	void Awake()
+	protected void Awake()
 	{
 		rb = GetComponent<Rigidbody>();
 	}
 
 	public void Launch()
 	{
-		Invoke("_Launch", missileData.ThrustDelay);
+		if (missileData.ThrustDelay == 0)
+		{
+			_Launch();
+		} 
+		else
+		{
+			Invoke("_Launch", missileData.ThrustDelay);
+		}
+		
 	}
 
 	public void _Launch()
@@ -29,6 +38,7 @@ public class Missile : Bullet
 		spawnPos = transform.position;
 		rb.isKinematic = false;
 		launched = true;
+		isThrust = true;
 
 		if (missileData.ForceDown > 0)
 		{
@@ -46,12 +56,12 @@ public class Missile : Bullet
 		trail.transform.localPosition = Vector3.zero;
 	}
 
-	void UnLaunch()
+	protected void UnLaunch()
 	{
-		launched = false;
+		isThrust = false;
 	}
 
-	void Detonate()
+	protected void Detonate()
 	{
 		// эффект взрыва
 		if (missileData.ExplosionEffectPrefab)
@@ -67,8 +77,6 @@ public class Missile : Bullet
 				child.localScale *= missileData.ExplosionRadius;
 			}
 		}
-
-		Debug.Log($"{missileData.ExplosionForce}, {transform.position}, {missileData.ExplosionRadius}");
 
 		// смотрим кто попал под взрыв
 		Collider[] colliders = Physics.OverlapSphere(transform.position, missileData.ExplosionRadius);
@@ -95,7 +103,7 @@ public class Missile : Bullet
 	}
 
 	// Update is called once per frame
-	void FixedUpdate()
+	protected virtual void FixedUpdate()
 	{
 		if (launched)
 		{
@@ -112,14 +120,15 @@ public class Missile : Bullet
 				out RaycastHit hit,
 				distance) && hit.collider.gameObject != ParentInfo.Instance
 			) {
-				hit.collider.enabled = true;
-
 				transform.position = hit.point;
 
 				Detonate();
 			}
 
-			rb.AddForce(transform.forward * missileData.ThrustForse);
+			if (isThrust)
+			{
+				rb.AddForce(transform.forward * missileData.ThrustForse);
+			}
 		}
 	}
 }

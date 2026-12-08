@@ -13,6 +13,11 @@ public class PlayerHUD : MonoBehaviour
 		public const string Circle = "circle";
 		public const string Markers = "markers";
 		public const string FPS = "fps";
+		public const string Speed = "speed";
+		public const string Altitude = "altitude";
+		public const string Missiles = "missiles";
+		public const string Team1 = "team1";
+		public const string Team2 = "team2";
 	}
 
 	[SerializeField]
@@ -30,18 +35,26 @@ public class PlayerHUD : MonoBehaviour
 
 	VisualElement m_visualTree;
 	VisualElement m_markers;
+	VisualElement m_team1;
+	VisualElement m_team2;
+	Label m_speed;
+	Label m_altitude;
+	Label m_missiles;
 	Label m_fpsLabel;
-	private Dictionary<GameObject, VisualElement> planeMarkers = new Dictionary<GameObject, VisualElement>();
+	Dictionary<GameObject, VisualElement> planeMarkers = new Dictionary<GameObject, VisualElement>();
+	Dictionary<int, Label> playerLabels = new Dictionary<int, Label>();
 	VisualElement crossMarker;
+	Rigidbody hostRigidBody;
 
-	float fps = 0;
 	bool updatedFPS = false;
+	bool updatedInfo = false;
 
 	void Start()
 	{
-		GameManager.Instance.levelLoaded += LevelLoaded;
-		GameManager.Instance.levelUnloads += LevelUnloads;
+		LoadLevelManager.Instance.levelLoaded += LevelLoaded;
+		LoadLevelManager.Instance.levelUnloads += LevelUnloads;
 		GameSettings.Instance.pauseChanged += PauseChanged;
+		GameSettings.Instance.isFinishedChanged += PauseChanged;
 		GameSettings.Instance.gameStateChanged += GameStateChanged;
 	}
 
@@ -51,7 +64,7 @@ public class PlayerHUD : MonoBehaviour
 
 		if (enabled && GameSettings.Instance.GameState == GlobalGameState.InGame)
 		{
-			HideCursor();
+			Utils.SetCursorVisible(false);
 		}
 	}
 
@@ -59,62 +72,91 @@ public class PlayerHUD : MonoBehaviour
 	{
 		if (state == GlobalGameState.InGame)
 		{
-			HideCursor();
+			Utils.SetCursorVisible(false);
 		}
-	}
-
-	void HideCursor()
-	{
-		UnityEngine.Cursor.visible = false;
-		UnityEngine.Cursor.lockState = CursorLockMode.Locked;
 	}
 
 	void LevelLoaded()
 	{
 		BattleManager.Instance.destructed += PlaneDestructed;
-		BattleManager.Instance.planesSpawned += PlanesSpawned;
+		BattleManager.Instance.planeSpawned += PlaneSpawned;
+		BattleManager.Instance.playerAdded += PlayerAdded;
 	}
 
 	void LevelUnloads()
 	{
-		planeMarkers.Clear();
+		m_team1.Clear();
+		m_team2.Clear();
 		m_markers.Clear();
+		planeMarkers.Clear();
+		playerLabels.Clear();
+		crossMarker = null;
 	}
 
-	void PlaneDestructed(BattleManager.AirplaneInfo planeObject)
+	void PlaneDestructed(AirplaneInfo plane, AirplaneInfo otherPlane)
 	{
-		planeMarkers.Remove(planeObject.GameObject);
-	}
-
-	void PlanesSpawned(Dictionary<GameObject, BattleManager.AirplaneInfo> planes)
-	{
-		// создание маркеров
-		foreach (var (key, value) in planes)
+		if (plane.Player.Id == BattleManager.Instance.HostPlayer.Id)
 		{
-			if (key != BattleManager.Instance.HostPlane.GameObject)
-			{
-				Label marker = new Label(value.Owning.Player.Name);
-				marker.style.position = Position.Absolute;
-				marker.style.width = StyleKeyword.Auto;
-				marker.style.height = StyleKeyword.Auto;
-				marker.style.whiteSpace = WhiteSpace.NoWrap;
-				marker.style.color = value.Owning.Team == BattleManager.Instance.HostPlane.Owning.Team ? markerFriendColor : markerEnemyColor;
-				marker.pickingMode = PickingMode.Ignore;
-				m_markers.Add(marker);
-
-				planeMarkers[key] = marker;
-			}
+			crossMarker.RemoveFromHierarchy();
+			crossMarker = null;
 		}
-
-		crossMarker = new Image
+		else
 		{
-			vectorImage = crossAsset,
-			scaleMode = ScaleMode.ScaleToFit
-		};
-		crossMarker.style.position = Position.Absolute;
-		crossMarker.style.width = Length.Percent(crossMarkerSize);
-		crossMarker.style.height = Length.Percent(crossMarkerSize);
-		m_markers.Add(crossMarker);
+			planeMarkers.Remove(plane.GameObject);
+		}
+	}
+
+	void PlayerAdded(PlayerMatch player)
+	{
+		Debug.Log($"PlayerHUD: add player {player.Player.Name}");
+
+		bool isFriend = player.TeamId == BattleManager.Instance.HostPlayer.TeamId;
+
+		Label nameLabel = new Label(player.Player.Name.ToString());
+		nameLabel.style.paddingBottom = 0;
+		nameLabel.style.paddingTop = 0;
+		nameLabel.style.color = Color.white;
+		VisualElement teamElement = isFriend ? m_team1 : m_team2;
+		teamElement.Add(nameLabel);
+		playerLabels[player.Id] = nameLabel;
+	}
+
+	void PlaneSpawned(AirplaneInfo plane)
+	{
+		
+
+		if (plane.Player.Id != BattleManager.Instance.HostPlayer.Id)
+		{
+			bool isFriend = plane.Owning.Team == BattleManager.Instance.HostPlayer.TeamId;
+
+			Label marker = new Label(plane.Player.Player.Name.ToString());
+			marker.style.position = Position.Absolute;
+			marker.style.width = StyleKeyword.Auto;
+			marker.style.height = StyleKeyword.Auto;
+			marker.style.whiteSpace = WhiteSpace.NoWrap;
+			marker.style.color = isFriend ? markerFriendColor : markerEnemyColor;
+			marker.pickingMode = PickingMode.Ignore;
+			m_markers.Add(marker);
+			planeMarkers[plane.GameObject] = marker;
+		}
+		else
+		{
+			if (crossMarker == null)
+			{
+				crossMarker = new Image
+				{
+					vectorImage = crossAsset,
+					scaleMode = ScaleMode.ScaleToFit
+				};
+				crossMarker.style.position = Position.Absolute;
+				crossMarker.style.width = Length.Percent(crossMarkerSize);
+				crossMarker.style.height = Length.Percent(crossMarkerSize);
+				m_markers.Add(crossMarker);
+			}
+			
+
+			hostRigidBody = plane.GameObject.GetComponent<Rigidbody>();
+		}
 	}
 
 	void OnEnable()
@@ -130,21 +172,27 @@ public class PlayerHUD : MonoBehaviour
 		});
 
 		m_markers = m_visualTree.Q<VisualElement>(UIElementNames.Markers);
-
 		m_fpsLabel = m_visualTree.Q<Label>(UIElementNames.FPS);
+		m_speed = m_visualTree.Q<Label>(UIElementNames.Speed);
+		m_altitude = m_visualTree.Q<Label>(UIElementNames.Altitude);
+		m_missiles = m_visualTree.Q<Label>(UIElementNames.Missiles);
 
-
-		
+		m_team1 = m_visualTree.Q<VisualElement>(UIElementNames.Team1);
+		m_team2 = m_visualTree.Q<VisualElement>(UIElementNames.Team2);
 	}
 
 	void OnDisable()
 	{
-		UnityEngine.Cursor.visible = true;
-		UnityEngine.Cursor.lockState = CursorLockMode.None;
+		Utils.SetCursorVisible(true);
 	}
 
 	void SetPosMarker(VisualElement marker, Vector3 position)
 	{
+		if (Camera.main == null)
+		{
+			return;
+		}
+
 		Vector3 screenPos = Camera.main.WorldToScreenPoint(position);
 
 		if (screenPos.z <= 0)
@@ -172,16 +220,17 @@ public class PlayerHUD : MonoBehaviour
 
 	void LateUpdate()
 	{
-		foreach (var (planeObject, marker) in planeMarkers)  // раскладываем объект на свойства
+		foreach (var (planeObject, marker) in planeMarkers)
 		{
 			SetPosMarker(marker, planeObject.transform.position + markerPlaneOffset);
 		}
 		
 		if (crossMarker != null)
 		{
+			Transform transformPlane = BattleManager.Instance.HostPlane.GameObject.transform;
 			SetPosMarker(
 				crossMarker, 
-				BattleManager.Instance.HostPlane.GameObject.transform.position + BattleManager.Instance.HostPlane.GameObject.transform.forward * maxCrossDistance);
+				transformPlane.position + transformPlane.forward * maxCrossDistance);
 		}
 		
 	}
@@ -193,12 +242,28 @@ public class PlayerHUD : MonoBehaviour
 			updatedFPS = true;
 			Invoke("UpdateFPS", 1f);
 		}
+
+		if (!updatedInfo)
+		{
+			updatedInfo = true;
+			Invoke("UpdateInfo", 0.2f);
+		}
+	}
+
+	void UpdateInfo()
+	{
+		if (BattleManager.Instance && BattleManager.Instance.HostPlane.GameObject != null)
+		{
+			m_speed.text = Mathf.Round(hostRigidBody.linearVelocity.magnitude * Utils.MS2KMH).ToString();
+			m_altitude.text = Mathf.Round(BattleManager.Instance.HostPlane.GameObject.transform.position.y).ToString();
+		}
+
+		updatedInfo = false;
 	}
 
 	void UpdateFPS()
 	{
-		fps = Mathf.Round(1f / Time.unscaledDeltaTime);
-		m_fpsLabel.text = fps.ToString();
+		m_fpsLabel.text = Mathf.Round(1f / Time.unscaledDeltaTime).ToString();
 
 		updatedFPS = false;
 	}

@@ -76,7 +76,10 @@ MonoBehaviour:
   hitEffectPrefab: {fileID: 1742290259758598, guid: dca65537bd85bd84cb78fae3860119a3, type: 3}
   targetLayers:
     serializedVersion: 2
-    m_Bits: 64
+    m_Bits: 128
+  ignoreLayers:
+    serializedVersion: 2
+    m_Bits: 0
 --- !u!1001 &2165186904621540037
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -28,12 +28,14 @@ public enum MainMenuState
 	MainMenuScreen,
 	LevelsMenuScreen,
 	SettingsScreen,
+	ServersMenuScreen
 }
 
 public enum BattleResultType
 {
 	Win = 0,
 	Defeat = 1,
+	Draw = 2
 }
 
 
@@ -41,6 +43,12 @@ public class GameSettings : INotifyBindablePropertyChanged
 {
 	public class PlayerSettings
 	{
+		// экран
+		public bool VSync { get; set; } = false;
+		public bool MaxFPSEnabled { get; set; } = true;
+		public int MaxFPS { get; set; } = 120;
+
+		// графика
 		public int QualityLevel { get; set; } = QualitySettings.GetQualityLevel();
 		public float Sensitivity { get; set; } = 1f;
 	}
@@ -56,6 +64,7 @@ public class GameSettings : INotifyBindablePropertyChanged
 		propertyChanged?.Invoke(this, new BindablePropertyChangedEventArgs(property));
 
 	public event Action<bool> pauseChanged;
+	public event Action<bool> isFinishedChanged;
 	public event Action<GlobalGameState> gameStateChanged;
 	public event Action<GameScreenState> gameScreenStateChanged;
 	public event Action<MainMenuState> mainMenuStateChanged;
@@ -99,6 +108,7 @@ public class GameSettings : INotifyBindablePropertyChanged
 			m_GameScreenState = value;
 
 			Notify(LevelsMenuStylePropertyName);
+			Notify(ServersMenuStylePropertyName);
 			Notify(PauseMenuStylePropertyName);
 			Notify(PlayerHUDStylePropertyName);
 			Notify(SettingsStylePropertyName);
@@ -123,6 +133,7 @@ public class GameSettings : INotifyBindablePropertyChanged
 
 			Notify(MainMenuStylePropertyName);
 			Notify(LevelsMenuStylePropertyName);
+			Notify(ServersMenuStylePropertyName);
 			Notify(SettingsStylePropertyName);
 
 			mainMenuStateChanged?.Invoke(value);
@@ -145,6 +156,7 @@ public class GameSettings : INotifyBindablePropertyChanged
 			Notify(PlayerHUDStylePropertyName);
 			Notify(MainScreenStylePropertyName);
 			Notify(PauseMenuStylePropertyName);
+			Notify(SettingsStylePropertyName);
 
 			pauseChanged?.Invoke(value);
 		}
@@ -166,6 +178,8 @@ public class GameSettings : INotifyBindablePropertyChanged
 			Notify(PauseMenuStylePropertyName);
 			Notify(BattleResultStylePropertyName);
 			Notify(PlayerHUDStylePropertyName);
+
+			isFinishedChanged?.Invoke(value);
 		}
 	}
 
@@ -240,15 +254,22 @@ public class GameSettings : INotifyBindablePropertyChanged
 									MainMenuState == MainMenuState.LevelsMenuScreen ? 
 									DisplayStyle.Flex : DisplayStyle.None;
 
+	public static readonly string ServersMenuStylePropertyName = nameof(ServersMenuStyle);
+	[CreateProperty]
+	DisplayStyle ServersMenuStyle => m_GameState == GlobalGameState.MainMenu && 
+									MainMenuState == MainMenuState.ServersMenuScreen ? 
+									DisplayStyle.Flex : DisplayStyle.None;
+
 	public static readonly string SettingsStylePropertyName = nameof(SettingsStyle);
 	[CreateProperty]
-	DisplayStyle SettingsStyle => m_GameState == GlobalGameState.MainMenu && 
+	DisplayStyle SettingsStyle => (m_GameState == GlobalGameState.MainMenu || m_GameState == GlobalGameState.InGame) && 
 									MainMenuState == MainMenuState.SettingsScreen ? 
 									DisplayStyle.Flex : DisplayStyle.None;
 
 	public static readonly string PauseMenuStylePropertyName = nameof(PauseMenuStyle);
 	[CreateProperty]
-	DisplayStyle PauseMenuStyle => m_GameState == GlobalGameState.InGame && m_IsPauseMenuOpen && !m_IsFinished ? 
+	DisplayStyle PauseMenuStyle => m_GameState == GlobalGameState.InGame && m_GameScreenState == GameScreenState.PauseMenuScreen 
+									&& m_IsPauseMenuOpen && !m_IsFinished ? 
 									DisplayStyle.Flex : DisplayStyle.None;
 
 	public static readonly string BattleResultStylePropertyName = nameof(BattleResultStyle);

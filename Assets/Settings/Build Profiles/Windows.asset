@@ -40,6 +40,8 @@ MonoBehaviour:
   - m_enabled: 1
     m_path: Assets/Scenes/map1.unity
   - m_enabled: 1
+    m_path: Assets/Scenes/map2.unity
+  - m_enabled: 1
     m_path: Assets/Scenes/scene1.unity
   - m_enabled: 1
     m_path: Assets/Scenes/menuScene.unity

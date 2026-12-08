@@ -17,8 +17,8 @@ public class Destructable : MonoBehaviour {
 	public bool collisionDamaging = false;
 	public bool bulletHitDamaging = true;
 
-	public event Action<GameObject, float> damaged;
-	public event Action<GameObject> destructed;
+	public event Action<GameObject, Owning, float> damaged;
+	public event Action<GameObject, Owning> destructed;
 
 	private Owning owning;
 	private bool isDestructed = false;
@@ -28,9 +28,9 @@ public class Destructable : MonoBehaviour {
 		owning = GetComponent<Owning>();
 	}
 
-   void CheckHealth() {
+   void CheckHealth(Owning owning) {
 		if (health <= 0) {
-			destructed?.Invoke(gameObject);
+			destructed?.Invoke(gameObject, owning);
 
 			isDestructed = true;
 
@@ -46,9 +46,9 @@ public class Destructable : MonoBehaviour {
 			float damage = Vector3.Dot(collision.contacts[0].normal, collision.relativeVelocity / mass) * collisionDamage;
 			health -= Mathf.Abs(damage);
 
-			damaged?.Invoke(gameObject, damage);
+			damaged?.Invoke(gameObject, null, damage);
 
-			CheckHealth ();
+			CheckHealth (null);
 		}
 	}
 
@@ -60,8 +60,8 @@ public class Destructable : MonoBehaviour {
 				health -= damage;
 			}
 
-			damaged?.Invoke(gameObject, damage);
-			CheckHealth ();
+			damaged?.Invoke(gameObject, bulletOwning, damage);
+			CheckHealth (bulletOwning);
 		}
 	}
 

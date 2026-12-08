@@ -1,6 +1,7 @@
 using UnityEngine;
+using Unity.Netcode;
 
-public abstract class Bullet : MonoBehaviour
+public abstract class Bullet : NetworkBehaviour
 {
 	public virtual ParentInfo ParentInfo { get; set; }
 	public virtual float Damage { get; set; }

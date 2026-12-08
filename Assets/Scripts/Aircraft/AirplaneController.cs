@@ -36,7 +36,10 @@ public class AirplaneController : MonoBehaviour, InputSystem_Actions.IAirplaneAc
     
 	void OnDestroy()
 	{
-		m_Actions.Dispose();                              
+		m_Actions.Dispose();     
+
+		GameSettings.Instance.pauseChanged -= PauseChanged;
+		GameSettings.Instance.isFinishedChanged -= PauseChanged;
 	}
 
 	void OnEnable()
@@ -56,7 +59,9 @@ public class AirplaneController : MonoBehaviour, InputSystem_Actions.IAirplaneAc
 		//RebindManager.Instance.StartRebinding(m_Actions.Player.Pitch, InputActionExtensions.GetBindingIndexForPart(m_Actions.Player.Pitch, "Positive"));
 
 		GameSettings.Instance.pauseChanged += PauseChanged;
+		GameSettings.Instance.isFinishedChanged += PauseChanged;
 	}
+
 
 	void PauseChanged(bool state)
 	{

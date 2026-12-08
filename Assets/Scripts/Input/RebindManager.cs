@@ -2,16 +2,9 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public class RebindManager : MonoBehaviour
+public class RebindManager : SingletonPersistent<RebindManager>
 {
 	private InputActionRebindingExtensions.RebindingOperation rebindOperation;
-
-	public static RebindManager Instance { set; get; }
-
-	void Awake()
-	{
-		Instance = this;
-	}
 
 	/// <summary>
 	/// Запускает процесс переназначения клавиши для конкретного действия

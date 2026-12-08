@@ -110,7 +110,7 @@ GameObject:
   - component: {fileID: 3406606868830979742}
   - component: {fileID: 3605098254042513726}
   - component: {fileID: 4550856662687763874}
-  m_Layer: 6
+  m_Layer: 7
   m_Name: BaseAirplane
   m_TagString: Untagged
   m_Icon: {fileID: 0}

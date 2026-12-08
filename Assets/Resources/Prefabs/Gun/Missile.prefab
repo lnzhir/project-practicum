@@ -9,8 +9,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4394265195534374250}
-  - component: {fileID: 6624546597990571380}
   - component: {fileID: 3701030001477004073}
+  - component: {fileID: -7358873734942739116}
   m_Layer: 0
   m_Name: Missile
   m_TagString: Bullet
@@ -33,22 +33,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &6624546597990571380
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8655893179978927934}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b42505de6d8801f4c8fbaa4329162f1d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Missile
-  missileData: {fileID: 11400000, guid: 1d09c436292e93e4fb80b4dd77f7b182, type: 2}
-  targetLayers:
-    serializedVersion: 2
-    m_Bits: 64
 --- !u!54 &3701030001477004073
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -76,3 +60,20 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &-7358873734942739116
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8655893179978927934}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad745cef7b2c07f448def673763d4d85, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MissileAir
+  missileData: {fileID: 11400000, guid: ca86654b9c62e5c4d94f790e9f1e089f, type: 2}
+  targetLayers:
+    serializedVersion: 2
+    m_Bits: 128
+  missileAirData: {fileID: 11400000, guid: d2c780d9077a5e540ae58d7bf2939037, type: 2}

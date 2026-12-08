@@ -18,6 +18,7 @@ public class MissileLauncher : Gun
 			var missile = Missiles[0];
 			missile.ParentInfo = parentInfo;
 			missile.transform.parent = null;
+			missile.enabled = true;
 			missile.Launch();
 			Missiles.RemoveAt(0);
 		}

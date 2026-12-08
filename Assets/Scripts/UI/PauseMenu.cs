@@ -62,6 +62,6 @@ public class PauseMenu : MonoBehaviour
 
 	static void OnExitPressed()
 	{
-		GameManager.Instance.UnLoadLevel();
+		LoadLevelManager.Instance.UnLoadLevel();
 	}
 }

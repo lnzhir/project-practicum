@@ -26,7 +26,7 @@ RenderSettings:
   m_AmbientIntensity: 1
   m_AmbientMode: 0
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
+  m_SkyboxMaterial: {fileID: 2100000, guid: 124061c8abd06b84cb12b5e509acec8e, type: 2}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -131,6 +131,22 @@ PrefabInstance:
       propertyPath: m_Name
       value: AirplaneCamera
       objectReference: {fileID: 0}
+    - target: {fileID: 6421223268695283617, guid: e40cde39884da8242b951cf966aa1d04, type: 3}
+      propertyPath: m_BackGroundColor.a
+      value: 0.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 6421223268695283617, guid: e40cde39884da8242b951cf966aa1d04, type: 3}
+      propertyPath: m_BackGroundColor.b
+      value: 0.52294123
+      objectReference: {fileID: 0}
+    - target: {fileID: 6421223268695283617, guid: e40cde39884da8242b951cf966aa1d04, type: 3}
+      propertyPath: m_BackGroundColor.g
+      value: 0.46529418
+      objectReference: {fileID: 0}
+    - target: {fileID: 6421223268695283617, guid: e40cde39884da8242b951cf966aa1d04, type: 3}
+      propertyPath: m_BackGroundColor.r
+      value: 0.39735302
+      objectReference: {fileID: 0}
     - target: {fileID: 7879374009260178829, guid: e40cde39884da8242b951cf966aa1d04, type: 3}
       propertyPath: m_LocalPosition.x
       value: 29.14758
@@ -201,7 +217,7 @@ Transform:
   m_GameObject: {fileID: 469516080}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 20262, y: 1500, z: 11659}
+  m_LocalPosition: {x: 20262, y: 1500, z: 12664}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -217,6 +233,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1506640272}
   - component: {fileID: 1506640274}
+  - component: {fileID: 1506640275}
   - component: {fileID: 1506640273}
   m_Layer: 0
   m_Name: Gameplay
@@ -252,10 +269,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e92978dab4b0a974ca4742ea47c2fbd1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattleManager
-  planePrefab: {fileID: 1558091466621818742, guid: 9595059b194cf4d4a826e6a21d0b0ab1, type: 3}
+  ShowTopMostFoldoutHeaderGroup: 1
+  planePrefab: {fileID: 1558091466621818742, guid: 6393cf238dc930949ba97a0fd8e6aaed, type: 3}
   airplaneControllerData: {fileID: 11400000, guid: 94a6b763daa3d8448b935014a8f88b00, type: 2}
   spawnPoint1: {fileID: 469516081}
   spawnPoint2: {fileID: 1616238810}
+  startForce: 100000
+  matchTime: 300
+  breakTime: 10
 --- !u!114 &1506640274
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -268,6 +289,31 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a4eb51234ab6bd046bbbd573d1608d0d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
+--- !u!114 &1506640275
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1506640271}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 1094516906
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1616238809
 GameObject:
   m_ObjectHideFlags: 0
@@ -292,13 +338,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1616238809}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 20010, y: 1500, z: 27642}
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
+  m_LocalPosition: {x: 20010, y: 1500, z: 21862}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

@@ -9972,11 +9972,11 @@ Light:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 155825835}
-  m_Enabled: 0
+  m_Enabled: 1
   serializedVersion: 12
   m_Type: 1
   m_Color: {r: 0.3118512, g: 0.38451552, b: 0.41176468, a: 1}
-  m_Intensity: 0
+  m_Intensity: 0.37867343
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -10045,6 +10045,43 @@ Transform:
   m_Children: []
   m_Father: {fileID: 990623353}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!84 &186819628
+RenderTexture:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_ImageContentsHash:
+    serializedVersion: 2
+    Hash: 00000000000000000000000000000000
+  m_IsAlphaChannelOptional: 0
+  serializedVersion: 6
+  m_Width: 128
+  m_Height: 128
+  m_AntiAliasing: 1
+  m_MipCount: -1
+  m_DepthStencilFormat: 94
+  m_ColorFormat: 48
+  m_MipMap: 1
+  m_GenerateMips: 1
+  m_SRGB: 0
+  m_UseDynamicScale: 0
+  m_UseDynamicScaleExplicit: 0
+  m_BindMS: 0
+  m_EnableCompatibleFormat: 1
+  m_EnableRandomWrite: 0
+  m_TextureSettings:
+    serializedVersion: 2
+    m_FilterMode: 1
+    m_Aniso: 1
+    m_MipBias: 0
+    m_WrapU: 1
+    m_WrapV: 1
+    m_WrapW: 1
+  m_Dimension: 2
+  m_VolumeDepth: 1
+  m_ShadowSamplingMode: 2
 --- !u!1 &212783941
 GameObject:
   m_ObjectHideFlags: 0
@@ -24891,43 +24928,6 @@ MonoBehaviour:
   planetColor: {r: 0.9960785, g: 0.6117647, b: 0.32156864, a: 0.77254903}
   planetSize: 0.25
   planetOffset: {x: 0, y: 0, z: 0}
---- !u!84 &469516080
-RenderTexture:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: 
-  m_ImageContentsHash:
-    serializedVersion: 2
-    Hash: 00000000000000000000000000000000
-  m_IsAlphaChannelOptional: 0
-  serializedVersion: 6
-  m_Width: 128
-  m_Height: 128
-  m_AntiAliasing: 1
-  m_MipCount: -1
-  m_DepthStencilFormat: 94
-  m_ColorFormat: 48
-  m_MipMap: 1
-  m_GenerateMips: 1
-  m_SRGB: 0
-  m_UseDynamicScale: 0
-  m_UseDynamicScaleExplicit: 0
-  m_BindMS: 0
-  m_EnableCompatibleFormat: 1
-  m_EnableRandomWrite: 0
-  m_TextureSettings:
-    serializedVersion: 2
-    m_FilterMode: 1
-    m_Aniso: 1
-    m_MipBias: 0
-    m_WrapU: 1
-    m_WrapV: 1
-    m_WrapW: 1
-  m_Dimension: 2
-  m_VolumeDepth: 1
-  m_ShadowSamplingMode: 2
 --- !u!1 &539829494
 GameObject:
   m_ObjectHideFlags: 0
@@ -25020,7 +25020,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   cameraType: 1
-  renderTexDiff: {fileID: 469516080}
+  renderTexDiff: {fileID: 840278245}
 --- !u!20 &553849869
 Camera:
   m_ObjectHideFlags: 0
@@ -25303,7 +25303,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   cameraType: 0
-  renderTexDiff: {fileID: 1616238809}
+  renderTexDiff: {fileID: 186819628}
 --- !u!20 &610537875
 Camera:
   m_ObjectHideFlags: 0
@@ -35040,6 +35040,43 @@ ParticleSystem:
         m_PostInfinity: 2
         m_RotationOrder: 4
     vectorLabel1_3: W
+--- !u!84 &840278245
+RenderTexture:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_ImageContentsHash:
+    serializedVersion: 2
+    Hash: 00000000000000000000000000000000
+  m_IsAlphaChannelOptional: 0
+  serializedVersion: 6
+  m_Width: 128
+  m_Height: 128
+  m_AntiAliasing: 1
+  m_MipCount: -1
+  m_DepthStencilFormat: 94
+  m_ColorFormat: 48
+  m_MipMap: 1
+  m_GenerateMips: 1
+  m_SRGB: 0
+  m_UseDynamicScale: 0
+  m_UseDynamicScaleExplicit: 0
+  m_BindMS: 0
+  m_EnableCompatibleFormat: 1
+  m_EnableRandomWrite: 0
+  m_TextureSettings:
+    serializedVersion: 2
+    m_FilterMode: 1
+    m_Aniso: 1
+    m_MipBias: 0
+    m_WrapU: 1
+    m_WrapV: 1
+    m_WrapW: 1
+  m_Dimension: 2
+  m_VolumeDepth: 1
+  m_ShadowSamplingMode: 2
 --- !u!1 &883949782
 GameObject:
   m_ObjectHideFlags: 0
@@ -35074,7 +35111,7 @@ MonoBehaviour:
   useAutoFX: 1
   systemTime: 34200
   enableAutoAdvance: 1
-  mainCamera: {fileID: 0}
+  mainCamera: {fileID: 405879996}
   manualCamera: {fileID: 0}
   cameraTypeIndex: 0
   ambientTypeIndex: 0
@@ -35419,8 +35456,8 @@ MonoBehaviour:
   mieAmount: 0
   mieMnAmount: 0.3
   nightBrightness: 0.134
-  fogDistance: 1000
-  fogAtmosphere: 300
+  fogDistance: 10000
+  fogAtmosphere: 3000
   fadeDistance: 1
   fogObscurance: 0
   setRotation: 180
@@ -35462,10 +35499,10 @@ MonoBehaviour:
   galaxyTexIndex: 0
   galaxyTex: {fileID: 2800000, guid: b2601fc8bfd261c4cabb80a8839b8f33, type: 3}
   galaxyCubeTex: {fileID: 0}
-  useCamera: {fileID: 0}
-  useCameraCam: {fileID: 0}
-  moonLightAmt: 0.96262217
-  moonPhase: 0.5186889
+  useCamera: {fileID: 405879996}
+  useCameraCam: {fileID: 405879995}
+  moonLightAmt: 0.48109066
+  moonPhase: 0.75945467
   ambientCol: {r: 1, g: 1, b: 1, a: 1}
   colorSun: {r: 1, g: 1, b: 0.9960785, a: 1}
   colorMoon: {r: 0.43921572, g: 0.5921569, b: 0.69803923, a: 1}
@@ -35596,7 +35633,7 @@ MonoBehaviour:
   weather_lightningRange: 180
   lightningColor: {r: 0.6898789, g: 0.78019774, b: 0.8088235, a: 0.5019608}
   ecldiff: 0
-  fogDist: 1.0009
+  fogDist: 1.00009
   atmosphereDensity: 0.5
   horizonDensity: 2
   horizonDensityHeight: 0.34
@@ -35816,7 +35853,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  randSeed: 97597031
+  randSeed: 12975218
   isDoingTransition: 0
   minimumHeight: 0
 --- !u!114 &883949784
@@ -41000,7 +41037,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1307528899}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.24894187, y: -0.39735532, z: 0.11291977, w: 0.87600565}
+  m_LocalRotation: {x: 0.007127992, y: 0.35581246, z: -0.002713936, w: 0.9345263}
   m_LocalPosition: {x: -13.70872, y: 9.276348, z: -11.36977}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -51056,7 +51093,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: 0, z: 0, w: 0.7071067}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 87.5, y: 87.5, z: 87.5}
+  m_LocalScale: {x: 875, y: 875, z: 875}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 674354229}
@@ -51085,7 +51122,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1450428308}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.7070096, y: -0.011723761, z: -0.7070096, w: -0.011723735}
+  m_LocalRotation: {x: 0.006524752, y: -0.0244418, z: -0.96159476, w: -0.273305}
   m_LocalPosition: {x: 0.5529245, y: 0, z: 0}
   m_LocalScale: {x: 1.1074, y: 1.10745, z: 1.10745}
   m_ConstrainProportionsScale: 0
@@ -55964,43 +56001,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 2743814}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!84 &1616238809
-RenderTexture:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: 
-  m_ImageContentsHash:
-    serializedVersion: 2
-    Hash: 00000000000000000000000000000000
-  m_IsAlphaChannelOptional: 0
-  serializedVersion: 6
-  m_Width: 128
-  m_Height: 128
-  m_AntiAliasing: 1
-  m_MipCount: -1
-  m_DepthStencilFormat: 94
-  m_ColorFormat: 48
-  m_MipMap: 1
-  m_GenerateMips: 1
-  m_SRGB: 0
-  m_UseDynamicScale: 0
-  m_UseDynamicScaleExplicit: 0
-  m_BindMS: 0
-  m_EnableCompatibleFormat: 1
-  m_EnableRandomWrite: 0
-  m_TextureSettings:
-    serializedVersion: 2
-    m_FilterMode: 1
-    m_Aniso: 1
-    m_MipBias: 0
-    m_WrapU: 1
-    m_WrapV: 1
-    m_WrapW: 1
-  m_Dimension: 2
-  m_VolumeDepth: 1
-  m_ShadowSamplingMode: 2
 --- !u!1 &1700307086
 GameObject:
   m_ObjectHideFlags: 0

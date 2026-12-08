@@ -1,8 +1,9 @@
 using UnityEngine;
+using Unity.Netcode;
 using System.Collections.Generic;
 using System.Linq;
 
-public class Airplane : MonoBehaviour
+public class Airplane : NetworkBehaviour
 {
 	[SerializeField]
 	int seed = 0;
@@ -61,6 +62,26 @@ public class Airplane : MonoBehaviour
 		currentPlane.transform.localPosition = Vector3.zero;
 		currentPlane.transform.localRotation = Quaternion.identity;
 
+		// генерация коллайдера
+
+		MeshFilter meshFilter = GetComponentsInChildren<MeshFilter>().First(x => x.name == "Plane");
+		var calc = new GK.ConvexHullCalculator();
+		var verts = new List<Vector3>();
+		var tris = new List<int>();
+		var normals = new List<Vector3>();
+		calc.GenerateHull(meshFilter.sharedMesh.vertices.ToList(), true, ref verts, ref tris, ref normals);
+
+		var mesh = new Mesh();
+		mesh.SetVertices(verts);
+		mesh.SetTriangles(tris, 0);
+		mesh.SetNormals(normals);
+
+		MeshCollider meshCollider = gameObject.AddComponent<MeshCollider>();
+		meshCollider.convex = true;
+		meshCollider.sharedMesh = mesh;
+
+		// инициализация частей самолета
+
 		foreach (var surface in controlSurfaces)
 		{
 			surfaceAngles[surface] = 0;
@@ -86,24 +107,6 @@ public class Airplane : MonoBehaviour
 			cannon.transform.localPosition = Vector3.zero;
 		}
 
-		// генерация коллайдера
-
-		MeshFilter meshFilter = GetComponentsInChildren<MeshFilter>().First(x => x.name == "Plane");
-		var calc = new GK.ConvexHullCalculator();
-		var verts = new List<Vector3>();
-		var tris = new List<int>();
-		var normals = new List<Vector3>();
-		calc.GenerateHull(meshFilter.sharedMesh.vertices.ToList(), true, ref verts, ref tris, ref normals);
-
-		var mesh = new Mesh();
-		mesh.SetVertices(verts);
-		mesh.SetTriangles(tris, 0);
-		mesh.SetNormals(normals);
-
-		MeshCollider meshCollider = gameObject.AddComponent<MeshCollider>();
-		meshCollider.convex = true;
-		meshCollider.sharedMesh = mesh;
-
 		// инициализация ракет
 		
 		var missiles = GetComponentsInChildren<Transform>().Where(x => x.name == "Missile");
@@ -120,6 +123,7 @@ public class Airplane : MonoBehaviour
 		missileClone.transform.position = missileTransform.position;
 
 		Missile missile = missileClone.GetComponent<Missile>();
+		missile.enabled = false;
 		missileLauncher.Missiles.Add(missile);
 		
 		missileTransform.parent = missileClone.transform;

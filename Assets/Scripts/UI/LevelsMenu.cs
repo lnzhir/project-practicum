@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Unity.Properties;
+using Unity.Netcode;
 
 public class LevelsMenu : MonoBehaviour
 {
@@ -11,6 +12,10 @@ public class LevelsMenu : MonoBehaviour
 		public const string BackButton = "backButton";
 		public const string StartButton = "startButton";
 		public const string HostsButton = "hostsButton";
+		public const string MultiplayerToggle = "multiplayerToggle";
+		public const string Port = "port";
+		public const string Hostname = "hostname";
+		public const string PlayerName = "playerName";
 
 		public const string Caption = "caption";
 	}
@@ -28,6 +33,10 @@ public class LevelsMenu : MonoBehaviour
 	Button m_backButton;
 	Button m_startButton;
 	Button m_hostsButton;
+	Toggle m_multiplayerToggle;
+	UnsignedIntegerField m_portField;
+	TextField m_playerNameField;
+	TextField m_hostnameField;
 
 	void OnEnable()
 	{
@@ -52,6 +61,13 @@ public class LevelsMenu : MonoBehaviour
 
 		m_maps = m_visualTree.Q<VisualElement>(UIElementNames.Maps);
 
+		m_multiplayerToggle = m_visualTree.Q<Toggle>(UIElementNames.MultiplayerToggle);
+		m_multiplayerToggle.RegisterValueChangedCallback(OnMultiplayerChanged);
+
+		m_portField = m_visualTree.Q<UnsignedIntegerField>(UIElementNames.Port);
+		m_playerNameField = m_visualTree.Q<TextField>(UIElementNames.PlayerName);
+		m_hostnameField = m_visualTree.Q<TextField>(UIElementNames.Hostname);
+
 		currentLevel = levels[0];
 		foreach (LevelData levelData in levels)
 		{
@@ -67,12 +83,19 @@ public class LevelsMenu : MonoBehaviour
 			
 			m_maps.Add(mapCard);
 		}
+
+		NetworkManager.Singleton.OnServerStarted += OnServerStarted;
 	}
 
 	void Start()
 	{
 		MainScreen mainScreen = GetComponent<MainScreen>();
 		mainScreen.AddChild(m_visualTree);
+	}
+
+	void OnMultiplayerChanged(ChangeEvent<bool> evt)
+	{
+		m_portField.enabledSelf = evt.newValue;
 	}
 
 	void OnPrevPressed()
@@ -82,11 +105,26 @@ public class LevelsMenu : MonoBehaviour
 
 	void OnStartPressed()
 	{
-		GameManager.Instance.LoadLevel(currentLevel);
+		LoadLevelManager.Instance.IsLocal = !m_multiplayerToggle.value;
+		ConnectionManager.Instance.HostPlayer.Name = m_playerNameField.value;
+		if (m_multiplayerToggle.value)
+		{
+			ConnectionManager.Instance.StartHost(m_hostnameField.value, (ushort)m_portField.value);
+		}
+		// else
+		// {
+		// 	LoadLevelManager.Instance.LoadLevel(currentLevel);
+		// }
+		LoadLevelManager.Instance.LoadLevel(currentLevel);
+	}
+
+	void OnServerStarted()
+	{
+		//LoadLevelManager.Instance.LoadLevel(currentLevel);
 	}
 
 	void OnHostsPressed()
 	{
-		
+		GameSettings.Instance.MainMenuState = MainMenuState.ServersMenuScreen;
 	}
 }

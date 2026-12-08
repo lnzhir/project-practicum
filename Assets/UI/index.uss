@@ -62,3 +62,6 @@ Label.section {
     border-top-color: rgb(0, 145, 159);
     border-bottom-color: rgb(0, 145, 159);
 }
+
+Scroller {
+}

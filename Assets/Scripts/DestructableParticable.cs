@@ -10,7 +10,7 @@ public class DestructableParticable : Destructable
         destructed += OnDeath_;       
     }
 
-    protected void OnDeath_(GameObject go)
+    protected void OnDeath_(GameObject go, Owning owning)
     {
         if (deathPrefab) {
 			GameObject effect = Instantiate (

@@ -1,38 +1,38 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
-    <Style src="project://database/Assets/UI/index.uss?fileID=7433441132597879392&amp;guid=4c92328698f82b14dabf1a780a9f2e75&amp;type=3#index"/>
-    <ui:VisualElement name="root" style="flex-grow: 1; flex-direction: row;">
-        <ui:VisualElement name="menu" class="menu" style="flex-grow: 1; width: 20%;">
+    <Style src="project://database/Assets/UI/index.uss?fileID=7433441132597879392&amp;guid=4c92328698f82b14dabf1a780a9f2e75&amp;type=3"/>
+    <ui:VisualElement name="root" class="menuRoot">
+        <ui:VisualElement name="menu" class="menu sidebar">
             <ui:Button text="Назад" name="backButton" class="menuButton"/>
-            <ui:Button text="Играть" name="startButton" class="menuButton"/>
+            <ui:Button text="Играть" name="startButton" class="menuButton menuButton--primary"/>
             <ui:Button text="Присоединиться" name="hostsButton" class="menuButton"/>
         </ui:VisualElement>
-        <ui:ScrollView class="menu" style="width: 80%; margin-left: 10px;">
-            <ui:Label text="Хост" name="Label" class="section"/>
-            <ui:VisualElement name="option" class="levelOption" style="flex-grow: 1; flex-direction: row;">
-                <ui:Label text="С игроками" style="color: rgb(255, 255, 255); -unity-text-align: middle-center; width: 30%;"/>
-                <ui:Toggle label="" enabled="true" value="true" name="multiplayerToggle"/>
+        <ui:ScrollView class="menu menu-panel">
+            <ui:Label text="Хост" class="section"/>
+            <ui:VisualElement name="option" class="levelOption">
+                <ui:Label text="С игроками" class="option__label"/>
+                <ui:Toggle label="" value="true" name="multiplayerToggle" class="option__control"/>
             </ui:VisualElement>
-            <ui:VisualElement name="option" class="levelOption" style="flex-grow: 1; flex-direction: row;">
-                <ui:Label text="Имя" style="color: rgb(255, 255, 255); -unity-text-align: middle-center; width: 30%;"/>
-                <ui:TextField label="" placeholder-text="" name="hostname" value="127.0.0.1" style="width: 60%;"/>
+            <ui:VisualElement name="option" class="levelOption">
+                <ui:Label text="Имя" class="option__label"/>
+                <ui:TextField label="" value="127.0.0.1" name="hostname" class="option__control"/>
             </ui:VisualElement>
-            <ui:VisualElement name="option" class="levelOption" style="flex-grow: 1; flex-direction: row;">
-                <ui:Label text="Порт" style="color: rgb(255, 255, 255); -unity-text-align: middle-center; width: 30%;"/>
-                <ui:UnsignedIntegerField label="" value="7777" max-length="6" name="port" style="width: 60%;"/>
+            <ui:VisualElement name="option" class="levelOption">
+                <ui:Label text="Порт" class="option__label"/>
+                <ui:UnsignedIntegerField label="" value="7777" max-length="6" name="port" class="option__control"/>
             </ui:VisualElement>
-            <ui:Label text="Игрок" name="Label" class="section"/>
-            <ui:VisualElement name="option" class="levelOption" style="flex-grow: 1; flex-direction: row;">
-                <ui:Label text="Имя" style="color: rgb(255, 255, 255); -unity-text-align: middle-center; width: 30%;"/>
-                <ui:TextField label="" placeholder-text="" name="playerName" value="server" style="width: 60%;"/>
+            <ui:Label text="Игрок" class="section"/>
+            <ui:VisualElement name="option" class="levelOption">
+                <ui:Label text="Имя" class="option__label"/>
+                <ui:TextField label="" value="server" name="playerName" class="option__control"/>
             </ui:VisualElement>
             <ui:Label text="Матч" class="section"/>
-            <ui:VisualElement name="option" class="levelOption" style="flex-grow: 1; flex-direction: row;">
-                <ui:Label text="Максимальное&#10;количество игроков" style="color: rgb(255, 255, 255); -unity-text-align: middle-center; width: 30%;"/>
-                <ui:IntegerField label="" value="10" name="maxPlayers" style="width: 60%; flex-wrap: nowrap;"/>
+            <ui:VisualElement name="option" class="levelOption">
+                <ui:Label text="Максимальное&#10;количество игроков" class="option__label"/>
+                <ui:IntegerField label="" value="10" name="maxPlayers" class="option__control"/>
             </ui:VisualElement>
-            <ui:VisualElement name="option" class="levelOption" style="flex-grow: 1; flex-direction: row;">
-                <ui:Label text="Карта" style="color: rgb(255, 255, 255); -unity-text-align: middle-center; width: 30%;"/>
-                <ui:VisualElement name="maps" style="flex-grow: 1; flex-direction: row;"/>
+            <ui:VisualElement name="option" class="levelOption">
+                <ui:Label text="Карта" class="option__label"/>
+                <ui:VisualElement name="maps" class="option__control maps"/>
             </ui:VisualElement>
         </ui:ScrollView>
     </ui:VisualElement>

@@ -7,7 +7,7 @@
                 <ui:Label text="Следующий матч через" name="matchCountdownLabel" class="section"/>
                 <ui:Label text="0" name="matchCountdown" class="section"/>
             </ui:VisualElement>
-            <ui:Button text="Выйти" name="exitButton"/>
+            <ui:Button text="Выйти" name="exitButton" class="menuButton" style="width: 210px;"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

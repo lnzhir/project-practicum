@@ -1,25 +1,35 @@
-<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns:ui="UnityEngine.UIElements"
+         xmlns:uie="UnityEditor.UIElements"
+         noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd"
+         editor-extension-mode="False">
     <Style src="project://database/Assets/UI/index.uss?fileID=7433441132597879392&amp;guid=4c92328698f82b14dabf1a780a9f2e75&amp;type=3#index"/>
-    <ui:VisualElement name="root" style="flex-grow: 1; flex-direction: row;">
-        <ui:VisualElement name="menu" class="menu" style="flex-grow: 1; width: 20%;">
-            <ui:Button text="Назад" name="backButton" class="menuButton"/>
+
+    <ui:VisualElement name="root" class="menuRoot">
+        <ui:VisualElement name="menu" class="menu sidebar">
+            <ui:Button text="Назад"        name="backButton"    class="menuButton"/>
             <ui:Button text="По умолчанию" name="defaultButton" class="menuButton"/>
         </ui:VisualElement>
-        <ui:ScrollView class="menu" style="width: 80%; margin-left: 10px;">
-            <ui:Label text="Экран" name="Label" class="section"/>
-            <ui:VisualElement name="option" class="levelOption" style="flex-grow: 1; flex-direction: row;">
-                <ui:Label text="Вертикальная синхронизация" style="color: rgb(255, 255, 255); -unity-text-align: middle-center; width: 30%;"/>
-                <ui:Toggle label="" name="vSync" style="align-self: center;"/>
+
+        <ui:ScrollView class="menu menu-panel">
+            <ui:Label text="Экран" class="section"/>
+
+            <ui:VisualElement name="option" class="levelOption">
+                <ui:Label text="Вертикальная синхронизация" class="option__label"/>
+                <ui:Toggle label="" name="vSync" class="option__control"/>
             </ui:VisualElement>
-            <ui:VisualElement name="option" class="levelOption" style="flex-grow: 1; flex-direction: row;">
-                <ui:Label text="Ограничение FPS" style="color: rgb(255, 255, 255); -unity-text-align: middle-center; width: 30%;"/>
-                <ui:Toggle label="" name="maxFPSEnable" style="align-self: center;"/>
+
+            <ui:VisualElement name="option" class="levelOption">
+                <ui:Label text="Ограничение FPS" class="option__label"/>
+                <ui:Toggle label="" name="maxFPSEnable" class="option__control"/>
             </ui:VisualElement>
-            <ui:VisualElement name="option" class="levelOption" style="flex-grow: 1; flex-direction: row;">
-                <ui:Label text="Макс. FPS" style="color: rgb(255, 255, 255); -unity-text-align: middle-center; width: 30%;"/>
-                <ui:IntegerField label="" value="120" name="maxFPS" max-length="6" style="width: 60%; flex-wrap: nowrap; align-self: center;"/>
+
+            <ui:VisualElement name="option" class="levelOption">
+                <ui:Label text="Макс. FPS" class="option__label"/>
+                <ui:IntegerField label="" value="120" max-length="6" name="maxFPS" class="option__control"/>
             </ui:VisualElement>
-            <ui:Label text="Графика" name="Label" class="section"/>
+
+            <ui:Label text="Графика" class="section"/>
         </ui:ScrollView>
     </ui:VisualElement>
 </ui:UXML>

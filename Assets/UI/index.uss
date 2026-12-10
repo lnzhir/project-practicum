@@ -1,67 +1,292 @@
-.menu {
-    background-color: rgba(0, 0, 0, 0.78);
-    padding-top: 10px;
-    padding-right: 10px;
-    padding-bottom: 10px;
-    padding-left: 10px;
-    height: auto;
-}
-
-.menuButton {
-    border-top-width: 1px;
-    border-right-width: 1px;
-    border-bottom-width: 1px;
-    border-left-width: 1px;
-    border-left-color: rgb(0, 233, 255);
-    border-right-color: rgb(0, 233, 255);
-    border-top-color: rgb(0, 233, 255);
-    border-bottom-color: rgb(0, 233, 255);
-    background-color: rgb(0, 164, 183);
-    --background: rgb(0, 0, 0);
-    --border: rgb(0, 0, 0);
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-    border-bottom-left-radius: 0;
-    margin-top: 0;
-    margin-bottom: 5px;
-    margin-left: 0;
-    margin-right: 0;
+:root {
+    --bg: rgb(28, 29, 33);
+    --panel: rgb(43, 46, 54);
+    --panel-hi: rgb(54, 58, 68);
+    --btn: rgb(58, 63, 71);
+    --btn-hover: rgb(74, 80, 90);
+    --btn-active: rgb(46, 50, 58);
+    --border: rgb(74, 78, 89);
+    --border-hi: rgb(93, 98, 110);
+    --border-lo: rgb(24, 25, 29);
+    --accent: rgb(255, 211, 127);
+    --accent-2: rgb(255, 166, 101);
+    --text: rgb(238, 238, 238);
+    --text-dim: rgb(150, 150, 156);
+    --radius: 0;
+    --sidebar-width: 300px;
+    --gap: 24px;
+    --panel-trans: rgba(43, 46, 54, 0.94);
 }
 
 VisualElement {
     -unity-font-definition: url("project://database/Assets/UI/Fonts/Tektur/Tektur-VariableFont_wdth,wght.ttf?fileID=12800000&guid=d50ee804987c62f4cbb5b2158b4c2688&type=3#Tektur-VariableFont_wdth,wght");
+    color: var(--text);
 }
 
-Label.section {
-    color: rgb(255, 255, 255);
+.menuRoot {
+    flex-grow: 1;
+    flex-direction: row;
+    background-color: rgba(0, 0, 0, 0);
+    padding: var(--gap);
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+}
+
+.menu {
+    background-color: var(--panel);
+    background-image: none;
+    border-width: 1px;
+    border-color: var(--border);
+    border-top-color: var(--border-hi);
+    border-bottom-color: var(--border-lo);
+    border-radius: var(--radius);
+    padding: 16px;
+}
+
+.sidebar {
+    width: var(--sidebar-width);
+    flex-shrink: 0;
+}
+
+.menu--main {
+    width: var(--sidebar-width);
+    margin: var(--gap);
+    align-self: flex-start;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+}
+
+.menu-panel {
+    flex-grow: 1;
+    margin-left: 10px;
+    background-color: var(--panel-trans);
+}
+
+.menu__header {
+    margin-bottom: 16px;
+}
+
+.menu__title {
+    font-size: 22px;
     -unity-font-style: bold;
+    letter-spacing: 2px;
+    color: var(--accent);
+    margin-bottom: 6px;
 }
 
-.levelOption {
-    background-color: rgba(0, 0, 0, 0.78);
-    margin-bottom: 10px;
-    padding-top: 10px;
-    padding-right: 10px;
-    padding-bottom: 10px;
-    padding-left: 10px;
+.menu__rule {
+    height: 2px;
+    background-color: var(--border);
+}
+
+.menuButton {
+    align-self: stretch;
+    height: 44px;
+    margin-bottom: 6px;
+    padding-left: 14px;
+    padding-right: 14px;
+    -unity-text-align: middle-left;
+    font-size: 16px;
+    color: var(--text);
+    background-color: var(--btn);
+    background-image: none;
+    border-width: 1px;
+    border-color: var(--border);
+    border-top-color: var(--border-hi);
+    border-radius: var(--radius);
+    transition-property: background-color, border-color, color;
+    transition-duration: 0.06s;
+    transition-timing-function: ease-out;
 }
 
 .menuButton:hover {
-    background-color: rgb(3, 209, 233);
-    border-left-color: rgb(0, 233, 255);
-    border-right-color: rgb(0, 233, 255);
-    border-top-color: rgb(0, 233, 255);
-    border-bottom-color: rgb(0, 233, 255);
+    background-color: var(--btn-hover);
+    border-color: var(--border-hi);
+    color: rgb(255, 255, 255);
 }
 
 .menuButton:active {
-    background-color: rgb(0, 164, 183);
-    border-left-color: rgb(0, 145, 159);
-    border-right-color: rgb(0, 145, 159);
-    border-top-color: rgb(0, 145, 159);
-    border-bottom-color: rgb(0, 145, 159);
+    background-color: var(--btn-active);
+    border-top-color: var(--border);
+    border-bottom-color: var(--border-hi);
 }
 
-Scroller {
+.menuButton:focus {
+    border-color: var(--accent-2);
+    color: var(--accent);
+}
+
+.menuButton--primary {
+    background-color: var(--accent);
+    border-color: var(--accent-2);
+    color: var(--bg);
+    -unity-font-style: bold;
+}
+
+.menuButton--primary:hover {
+    background-color: var(--accent-2);
+    color: var(--bg);
+}
+
+.section {
+    color: var(--accent);
+    -unity-font-style: bold;
+    font-size: 14px;
+    letter-spacing: 1px;
+    margin-top: 16px;
+    margin-bottom: 8px;
+    padding-bottom: 4px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--border);
+}
+
+.levelOption {
+    flex-direction: row;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 12px;
+    margin-bottom: 6px;
+    background-color: var(--btn);
+    background-image: none;
+    border-width: 1px;
+    border-color: var(--border);
+    border-top-color: var(--border-hi);
+    border-radius: var(--radius);
+    transition-property: background-color;
+    transition-duration: 0.06s;
+}
+
+.levelOption:hover {
+    background-color: var(--btn-hover);
+}
+
+.option__label {
+    width: 34%;
+    flex-shrink: 0;
+    color: var(--text);
+    -unity-text-align: middle-left;
+    font-size: 15px;
+    white-space: normal;
+}
+
+.option__control {
+    flex-grow: 1;
+    max-width: 360px;
+}
+
+.unity-base-field__label {
+    display: none;
+}
+
+.unity-text-field__input,
+.unity-integer-field__input,
+.unity-unsigned-integer-field__input,
+.unity-long-field__input,
+.unity-unsigned-long-field__input,
+.unity-float-field__input,
+.unity-double-field__input {
+    height: 32px;
+    padding: 5px 9px;
+    -unity-text-align: middle-left;
+    background-color: var(--btn-active);
+    background-image: none;
+    border-width: 1px;
+    border-color: var(--border);
+    border-top-color: var(--border-lo);
+    border-bottom-color: var(--border-hi);
+    border-radius: var(--radius);
+    color: var(--text);
+    transition-property: border-color, background-color;
+    transition-duration: 0.06s;
+}
+
+.unity-text-field__input:hover,
+.unity-integer-field__input:hover,
+.unity-unsigned-integer-field__input:hover {
+    border-color: var(--border-hi);
+}
+
+.unity-text-field__input:focus,
+.unity-integer-field__input:focus,
+.unity-unsigned-integer-field__input:focus {
+    border-color: var(--accent-2);
+    background-color: rgba(0, 30, 36, 0.95);
+}
+
+.unity-toggle__input .unity-checkmark {
+    width: 20px;
+    height: 20px;
+    background-color: var(--btn-active);
+    background-image: none;
+    border-width: 1px;
+    border-color: var(--border);
+    border-top-color: var(--border-lo);
+    border-bottom-color: var(--border-hi);
+    border-radius: var(--radius);
+}
+
+.unity-toggle__input .unity-checkmark:hover {
+    border-color: var(--border-hi);
+}
+
+.unity-scroller,
+.unity-scroller--vertical,
+.unity-scroll-view .unity-scroller--vertical {
+    background-color: rgba(0, 0, 0, 0);
+    margin-left: 5px;
+}
+
+.unity-scroller--vertical {
+    width: 12px;
+}
+
+.unity-scroller--vertical .unity-base-slider__tracker,
+.unity-scroller--vertical .unity-base-slider__dragger {
+    width: 12px;
+    margin: 0;
+    padding: 0;
+    left: 0;
+}
+
+.unity-scroller--vertical .unity-base-slider__tracker {
+    background-color: var(--btn-active);
+    border-width: 0;
+}
+
+#unity-dragger,
+.unity-scroller--vertical .unity-base-slider__dragger {
+    border-width: 0;
+    border-radius: 0;
+    background-color: var(--border);
+}
+
+#unity-dragger:hover {
+    background-color: var(--accent);
+}
+
+.unity-scroller--vertical .unity-scroller__low-button,
+.unity-scroller--vertical .unity-scroller__high-button {
+    width: 12px;
+    border-width: 0;
+    border-radius: 0;
+    background-color: var(--btn);
+    -unity-background-image-tint-color: var(--text-dim);
+    transition-property: background-color;
+    transition-duration: 0.06s;
+}
+
+.unity-scroller--vertical .unity-scroller__low-button:hover,
+.unity-scroller--vertical .unity-scroller__high-button:hover {
+    background-color: var(--btn-hover);
+    -unity-background-image-tint-color: var(--accent);
+}
+
+.maps {
+    flex-grow: 1;
+    flex-direction: row;
+    flex-wrap: wrap;
 }

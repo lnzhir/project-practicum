@@ -82,6 +82,8 @@ public class Missile : Bullet
 		Collider[] colliders = Physics.OverlapSphere(transform.position, missileData.ExplosionRadius);
 		foreach (Collider hit in colliders)
 		{
+			Debug.Log($"missile hit {hit.gameObject.name}");
+
 			// проверяем объект - целевой, если да, то смотрим разрушаемый ли он
 			if ((targetLayers & (1 << hit.gameObject.layer)) != 0)
 			{

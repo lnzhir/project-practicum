@@ -1,44 +1,56 @@
-using UnityEngine;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using Unity.Netcode;
-using Unity.Collections;
-using Unity.VisualScripting;
+using UnityEngine;
 
 public class BattleManager : SingletonNetwork<BattleManager>
 {
-	[SerializeField]
-	private GameObject planePrefab;
-	[SerializeField]
-	private AirplaneControllerData airplaneControllerData;
-	[SerializeField]
-	private Transform spawnPoint1;
-	[SerializeField]
-	private Transform spawnPoint2;
-	[SerializeField]
-	private float startForce = 100000f;
-	[SerializeField]
-	private float matchTime = 300f;
-	[SerializeField]
-	private float breakTime = 5f;
+	[SerializeField] private GameObject planePrefab;
+	[SerializeField] private AirplaneControllerData airplaneControllerData;
+	[SerializeField] private Transform spawnPoint1;
+	[SerializeField] private Transform spawnPoint2;
+	[SerializeField] private float startForce = 100000f;
+	[SerializeField] private float matchTime = 300f;
+	[SerializeField] private float breakTime = 5f;
+	[SerializeField] private float spawnDelayTime = 5f;
 
-	public AirplaneInfo HostPlane { get; set; }
-	public PlayerMatch HostPlayer { get => Players[GetPlayerIndex(HostId)]; }
-	//public PlayerMatch[] Players { get; set; } = new PlayerMatch[0];
-	public NetworkList<PlayerMatch> Players { get; set; } = new NetworkList<PlayerMatch>();
-	//public NetworkVariable<List<PlayerMatch>> Players { get; set; } = new NetworkVariable<List<PlayerMatch>>(new List<PlayerMatch>());
-	public Dictionary<int, AirplaneInfo> Airplanes { get; set; } = new Dictionary<int, AirplaneInfo>();
-	public event Action<AirplaneInfo, AirplaneInfo> destructed;
+	private const int MaxSpawnAttempts = 30;
+	private const int OverlapBufferSize = 64;
+
+	private readonly Dictionary<int, Transform> spawnPoints = new();
+	private readonly Collider[] overlapBuffer = new Collider[OverlapBufferSize];
+
+	private int hostId;
+	private bool hasHostPlayer;
+	private int playerIdSeed;
+	private int planeIdSeed;
+
+	public AirplaneInfo HostPlane { get; private set; }
+
+	public PlayerMatch HostPlayer
+	{
+		get
+		{
+			if (TryGetHostPlayer(out PlayerMatch player))
+				return player;
+
+			return default;
+		}
+	}
+
+	public NetworkList<PlayerMatch> Players { get; private set; } =
+		new NetworkList<PlayerMatch>();
+
+	public Dictionary<int, AirplaneInfo> Airplanes { get; } = new();
+
+	public event Action<AirplaneInfo, AirplaneInfo, DeathType> planeDestructed;
 	public event Action<AirplaneInfo> planeSpawned;
 	public event Action<PlayerMatch> playerAdded;
+	public event Action<PlayerMatch> playerRemoved;
+	public event Action<PlayerMatch> playerInited;
 
-	private int HostId = 0;
-	private int playerIdSeed = 0;
-	private int planeIdSeed = 0;
-	private Dictionary<int, Transform> spawnPoints = new Dictionary<int, Transform>();
-
-	public override void Awake()
+	private new void Awake()
 	{
 		base.Awake();
 		spawnPoints[1] = spawnPoint1;
@@ -49,83 +61,72 @@ public class BattleManager : SingletonNetwork<BattleManager>
 	{
 		Players.OnListChanged += OnPlayersChanged;
 
+		// Важно: список может быть уже заполнен, когда вызывается OnNetworkSpawn.
+		// foreach (PlayerMatch player in Players)
+		// {
+		// 	RegisterLocalPlayer(player);
+		// 	playerAdded?.Invoke(player);
+		// }
+
 		if (!IsServer)
 			return;
 
-		Debug.Log($"BattleManager Init IsServer={IsServer}");
-		Debug.Log(spawnPoints.Count);
-
 		NetworkManager.Singleton.OnClientConnectedCallback += ClientConnected;
+		NetworkManager.Singleton.OnClientDisconnectCallback += ClientDisconnected;
 
-		foreach (var playerMatch in Players)
-		{
-			playerAdded?.Invoke(playerMatch);
-		}
-
-		//Reteam();
 		SpawnTeam(1, spawnPoint1);
 		SpawnTeam(2, spawnPoint2);
 
-		Invoke("EndMatch", matchTime);
+		Invoke(nameof(EndMatch), matchTime);
+	}
+
+	public override void OnNetworkDespawn()
+	{
+		Players.OnListChanged -= OnPlayersChanged;
+
+		if (NetworkManager.Singleton != null)
+			NetworkManager.Singleton.OnClientConnectedCallback -= ClientConnected;
+
+		base.OnNetworkDespawn();
+	}
+
+	private new void OnDestroy()
+	{
+		planeSpawned = null;
+		playerAdded = null;
+		planeDestructed = null;
+		playerInited = null;
+		base.OnDestroy();
 	}
 
 	private void ClientConnected(ulong clientId)
 	{
-		if (IsServer)
-		{
-			Debug.Log($"BattleManager: client {clientId} connected");
-
-			var sendParams = new ClientRpcParams
-			{
-				Send = new ClientRpcSendParams
-				{
-					TargetClientIds = new[] { clientId }
-				}
-			};
-
-			InitPlayerClientRpc(Airplanes.Select(x => new AirplaneInfoNet
-			{
-				Id = x.Value.Id,
-				GameObject = new NetworkObjectReference(x.Value.GameObject),
-				Player = x.Value.Player
-			}).ToArray(), sendParams);
-		}
+		Debug.Log($"BattleManager: client {clientId} connected");
 	}
 
-	[ClientRpc]
-	private void InitPlayerClientRpc(AirplaneInfoNet[] airplanes, ClientRpcParams rpcParams = default)
+	private void ClientDisconnected(ulong clientId)
 	{
-		foreach (var airplaneInfoNet in airplanes)
-		{
-			Owning owning = null;
-			if (airplaneInfoNet.GameObject.TryGet(out NetworkObject planeObject))
-			{
-				owning = planeObject.GetComponent<Owning>();
-			}
-			else
-			{
-				Debug.Log($"InitPlayerClientRpc: GameObject==null Id={airplaneInfoNet.Id}");
-			}
-			Airplanes[airplaneInfoNet.Id] = new AirplaneInfo
-			{
-				Id = airplaneInfoNet.Id,
-				GameObject = planeObject.gameObject,
-				Owning = owning
-			};
-		}
+		Players.Remove(Utils.Enumerate(Players).First(x => x.Player.Id == clientId));
 	}
 
-	public void InitPlayers(IEnumerable<Player> players)
+	public bool TryGetHostPlayer(out PlayerMatch player)
 	{
-		foreach (var player in players)
+		if (!hasHostPlayer)
 		{
-			AddPlayer(player);
+			player = default;
+			return false;
 		}
-	}
 
-	public PlayerMatch GetPlayerById(int id)
-	{
-		return Utils.Enumerate(Players).First(x => x.Id == id);
+		int index = GetPlayerIndex(hostId);
+
+		if (index < 0)
+		{
+			player = default;
+			return false;
+		}
+
+		player = Players[index];
+		return true;
 	}
 
 	public int GetPlayerIndex(int id)
@@ -136,243 +137,410 @@ public class BattleManager : SingletonNetwork<BattleManager>
 				return i;
 		}
 
-		//! This should never happen
-		Debug.LogError("This should never happen");
+		Debug.LogWarning($"player with id={id} not found");
+
 		return -1;
 	}
 
+	// public PlayerMatch GetPlayerById(int id)
+	// {
+	// 	int index = GetPlayerIndex(id);
+
+	// 	if (index < 0)
+	// 		throw new KeyNotFoundException($"Игрок с Id={id} не найден.");
+
+	// 	return Players[index];
+	// }
+
 	private void OnPlayersChanged(NetworkListEvent<PlayerMatch> change)
 	{
+		PlayerMatch playerMatch = change.Value;
+
 		if (change.Type == NetworkListEvent<PlayerMatch>.EventType.Add)
 		{
-			PlayerMatch playerMatch = change.Value;
-			Debug.Log($"added player id={playerMatch.Id} clientId={playerMatch.Player.Id} name={playerMatch.Player.Name}");
-
-			if(IsServer)
-			{
-				SpawnPlane(playerMatch, spawnPoints[playerMatch.TeamId]);
-			}
-
 			if (playerMatch.Player.Id == NetworkManager.Singleton.LocalClientId)
 			{
-				HostId = playerMatch.Id;
-				Debug.Log($"my id={HostId}");
+				hostId = playerMatch.Id;
+				hasHostPlayer = true;
 			}
+
+			Debug.Log(
+				$"Добавлен игрок: id={playerMatch.Id}, " +
+				$"clientId={playerMatch.Player.Id}, name={playerMatch.Player.Name}");
+
+			if (IsServer)
+			{
+				SpawnPlane(playerMatch, spawnPoints[playerMatch.TeamId]);
+
+				var sendParams = new ClientRpcParams
+				{
+					Send = new ClientRpcSendParams
+					{
+						TargetClientIds = new[] { playerMatch.Player.Id }
+					}
+				};
+
+				AirplaneInfoNet[] airplaneInfos = Airplanes.Values
+					.Select(info => new AirplaneInfoNet
+					{
+						Id = info.Id,
+						GameObject = new NetworkObjectReference(info.GameObject),
+						Player = info.Player
+					})
+					.ToArray();
+
+				InitPlayerClientRpc(airplaneInfos, playerMatch, sendParams);
+			}
+
 			playerAdded?.Invoke(playerMatch);
 		}
+
+		if (change.Type == NetworkListEvent<PlayerMatch>.EventType.RemoveAt)
+		{
+			Debug.Log(
+				$"Удален игрок: id={playerMatch.Id}, " +
+				$"clientId={playerMatch.Player.Id}, name={playerMatch.Player.Name}");
+
+			playerRemoved?.Invoke(playerMatch);
+		}
+	}
+
+	[ClientRpc]
+	private void InitPlayerClientRpc(AirplaneInfoNet[] airplaneInfos, PlayerMatch hostPlayer, ClientRpcParams rpcParams = default)
+	{
+		Debug.Log("InitPlayerClientRpc");
+
+		foreach (AirplaneInfoNet info in airplaneInfos)
+		{
+			if (!info.GameObject.TryGet(out NetworkObject planeObject) ||
+				planeObject == null)
+			{
+				Debug.LogWarning(
+					$"Не найден NetworkObject самолёта Id={info.Id}.");
+				continue;
+			}
+
+			Airplanes[info.Id] = new AirplaneInfo
+			{
+				Id = info.Id,
+				GameObject = planeObject.gameObject,
+				Owning = planeObject.GetComponent<Owning>(),
+				Player = info.Player
+			};
+		}
+
+		playerInited?.Invoke(hostPlayer);
+	}
+
+	public void InitPlayers(IEnumerable<Player> players)
+	{
+		foreach (Player player in players)
+			AddPlayer(player);
 	}
 
 	private PlayerMatch AddPlayer(Player player)
 	{
-		PlayerMatch playerMatch = new PlayerMatch() { Id = playerIdSeed++, Player = player, TeamId = SelectTeam() };
+		foreach (PlayerMatch existing in Players)
+		{
+			if (existing.Player.Id == player.Id)
+				return existing;
+		}
+
+		PlayerMatch playerMatch = new PlayerMatch
+		{
+			Id = playerIdSeed++,
+			Player = player,
+			TeamId = SelectTeam()
+		};
+
 		Players.Add(playerMatch);
-
-		// if (IsSpawned)
-		// {
-		// 	AddPlayerRpc(playerMatch);
-		// }
-
 		return playerMatch;
 	}
 
-	// [Rpc(SendTo.Everyone)]
-	// private void AddPlayerRpc(PlayerMatch playerMatch)
-	// {
-	// 	Debug.Log($"added player id={playerMatch.Id} clientId={playerMatch.Player.Id} name={playerMatch.Player.Name}");
-	// 	if (playerMatch.Player.Id == NetworkManager.Singleton.LocalClientId)
-	// 	{
-	// 		HostId = playerMatch.Id;
-	// 		Debug.Log($"my id={HostId}");
-	// 	}
-	// 	playerAdded?.Invoke(playerMatch);
-	// }
-
 	[Rpc(SendTo.Everyone)]
-	private void PlaneDestructedRpc(int planeId, int planeId2)
+	private void PlaneDestructedRpc(int planeId, int otherPlaneId, DeathType deathType)
 	{
-		destructed?.Invoke(Airplanes[planeId], Airplanes[planeId2]);
+		if (!Airplanes.TryGetValue(planeId, out AirplaneInfo plane))
+		{
+			Debug.LogWarning(
+				$"Не найдены самолёт {planeId} при уничтожении.");
+			return;
+		}
+
+		Airplanes.TryGetValue(otherPlaneId, out AirplaneInfo otherPlane);
+
+		planeDestructed?.Invoke(plane, otherPlane, deathType);
 		Airplanes.Remove(planeId);
 	}
 
-	void PlaneDestructed(GameObject planeObject, Owning owning)
+	private void PlaneDestructed(GameObject planeObject, Owning owning)
 	{
-		AirplaneInfo planeInfo = Airplanes.First(x => x.Value.GameObject == planeObject).Value;
-		AirplaneInfo planeInfo2 = Airplanes.First(x => x.Value.Owning == owning).Value;
-		PlaneDestructedRpc(
-			//new AirplaneInfoNet { GameObject = new NetworkObjectReference(planeObject), Player = Airplanes[planeObject].Player}, 
-			//new AirplaneInfoNet { GameObject = new NetworkObjectReference(planeInfo2.GameObject), Player = planeInfo2.Player}, 
-			planeInfo.Id,
-			planeInfo2.Id
-		);
+		AirplaneInfo planeInfo = Airplanes.Values
+			.FirstOrDefault(info => info.GameObject == planeObject);
+
+		AirplaneInfo otherPlaneInfo = owning == null ? new AirplaneInfo {Id = -1} : Airplanes.Values
+			.FirstOrDefault(info => info.Owning == owning);
+
+		if (planeInfo.GameObject == null)
+		{
+			Debug.LogWarning("Не удалось определить самолёт при уничтожении.");
+			return;
+		}
+
+		StartCoroutine(SpawnPlaneDelay(planeInfo.Player, spawnPoints[planeInfo.Player.TeamId], spawnDelayTime));
+		PlaneDestructedRpc(planeInfo.Id, otherPlaneInfo.Id, owning == null ? DeathType.Crash : DeathType.Kill);
 	}
 
-	void SpawnPlane(PlayerMatch player, Transform spawnPoint)
+	private IEnumerator<WaitForSeconds> SpawnPlaneDelay(PlayerMatch player, Transform spawnPoint, float delay)
 	{
-		Debug.Log($"SpawnPlane {player.Player.Id} {player.Player.Name}");
+		Debug.Log("SpawnPlaneDelay");
+		yield return new WaitForSeconds(delay);
 
-		//GameObject planeObject = Instantiate(planePrefab);
+		SpawnPlane(player, spawnPoint);
+	}
+
+	private void SpawnPlane(PlayerMatch player, Transform spawnPoint)
+	{
 		GameObject planeObject = NetworkObjectSpawner.SpawnNewNetworkObject(planePrefab);
-		planeObject.transform.rotation = spawnPoint.rotation;
-		var collider = planeObject.GetComponentInChildren<Collider>();
 
-		float sphereRadius = collider == null ? 1 : collider.bounds.extents.magnitude;
-		do
+		planeObject.transform.rotation = spawnPoint.rotation;
+
+		Collider planeCollider = planeObject.GetComponentInChildren<Collider>();
+		float radius = planeCollider != null
+			? Mathf.Max(planeCollider.bounds.extents.magnitude, 0.5f)
+			: 1f;
+
+		bool foundPosition = false;
+
+		for (int attempt = 0; attempt < MaxSpawnAttempts; attempt++)
 		{
-			planeObject.transform.position = spawnPoint.position + UnityEngine.Random.insideUnitSphere * Players.Count * sphereRadius;
-		} while(Physics.OverlapSphere(planeObject.transform.position, sphereRadius).Count(c => c != collider) > 0);
-		
+			Vector3 candidate = spawnPoint.position +
+				UnityEngine.Random.insideUnitSphere *
+				Mathf.Max(Players.Count, 1) *
+				radius;
+
+			if (HasBlockingCollider(candidate, radius, planeObject.transform))
+				continue;
+
+			planeObject.transform.position = candidate;
+			foundPosition = true;
+			break;
+		}
+
+		if (!foundPosition)
+		{
+			planeObject.transform.position = spawnPoint.position;
+			Debug.LogWarning(
+				$"Для игрока {player.Player.Name} не найдена свободная позиция спавна.");
+		}
 
 		Destructable destructable = planeObject.GetComponent<Destructable>();
 		if (destructable != null)
-		{
 			destructable.destructed += PlaneDestructed;
-		}
 
 		Airplane airplane = planeObject.GetComponent<Airplane>();
 		if (airplane != null)
-		{
 			airplane.ThrustPercent = 1f;
-		}
 
-		Rigidbody rigidbody = planeObject.GetComponent<Rigidbody>();
-		if (rigidbody != null)
-		{
-			rigidbody.AddForce(planeObject.transform.forward * startForce, ForceMode.Impulse);
-		}
+		Rigidbody body = planeObject.GetComponent<Rigidbody>();
+		if (body != null)
+			body.AddForce(
+				planeObject.transform.forward * startForce,
+				ForceMode.Impulse);
 
-		Owning owning = planeObject.AddComponent<Owning>();
-		owning.Team = player.TeamId;
+		Owning owning = planeObject.GetComponent<Owning>();
+		if (owning != null)
+			owning.Team = player.TeamId;
 
-		ObtainPlaneRpc(new NetworkObjectReference(planeObject), player.Id, planeIdSeed++);
+		int planeId = planeIdSeed++;
+
+		// Передаём полный PlayerMatch, чтобы клиент сразу знал
+		// владельца самолёта и его команду.
+		ObtainPlaneRpc(
+			new NetworkObjectReference(planeObject),
+			player,
+			planeId);
 	}
 
-	void SpawnTeam(int teamId, Transform spawnPoint)
+	private bool HasBlockingCollider(Vector3 position, float radius, Transform planeTransform)
 	{
-		Debug.Log($"SpawnTeam teamId={teamId} spawnPoint={spawnPoint.name} {Players.Count}");
+		int count = Physics.OverlapSphereNonAlloc(
+			position,
+			radius,
+			overlapBuffer,
+			Physics.AllLayers,
+			QueryTriggerInteraction.Ignore);
 
-		foreach (var player in Players)
+		if (count >= overlapBuffer.Length)
+			return true;
+
+		for (int i = 0; i < count; i++)
+		{
+			Collider hit = overlapBuffer[i];
+
+			if (hit == null)
+				continue;
+
+			if (hit.transform == planeTransform || hit.transform.IsChildOf(planeTransform))
+			{
+				continue;
+			}
+
+			return true;
+		}
+
+		return false;
+	}
+
+	private void SpawnTeam(int teamId, Transform spawnPoint)
+	{
+		foreach (PlayerMatch player in Players)
 		{
 			if (player.TeamId == teamId)
-			{
 				SpawnPlane(player, spawnPoint);
-			}
 		}
 	}
 
 	// [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-	// public void RequestTeamServerRpc(int playerId)
+	// public void RequestSpawnServerRpc(int playerId)
 	// {
-	// 	int team1 = Utils.Enumerate(Players).Count(x => x.TeamId == 1);
-	// 	int team2 = Utils.Enumerate(Players).Count(x => x.TeamId == 2);
-	// 	int team = Math.Min(team1, team2);
+	// 	int index = GetPlayerIndex(playerId);
 
-	// 	var playerIndex = GetPlayerIndex(playerId);
-	// 	var newPlayer = Players[playerIndex];
-	// 	newPlayer.TeamId = team;
-	// 	Players[playerIndex] = newPlayer;
+	// 	if (index < 0)
+	// 	{
+	// 		Debug.LogWarning($"Запрошен спавн неизвестного игрока Id={playerId}.");
+	// 		return;
+	// 	}
+
+	// 	PlayerMatch playerMatch = Players[index];
+
+	// 	if (spawnPoints.TryGetValue(playerMatch.TeamId, out Transform spawnPoint) && spawnPoint != null)
+	// 	{
+	// 		SpawnPlane(playerMatch, spawnPoint);
+	// 	}
 	// }
 
-	[Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-	public void RequestSpawnServerRpc(int playerId)
-	{
-		PlayerMatch playerMatch = Players[GetPlayerIndex(playerId)];
-		SpawnPlane(playerMatch, spawnPoints[playerMatch.TeamId]);
-	}
-
 	[Rpc(SendTo.Everyone)]
-	public void ObtainPlaneRpc(NetworkObjectReference planeObjectRef, int playerId, int planeId)
+	public void ObtainPlaneRpc(
+		NetworkObjectReference planeObjectRef,
+		PlayerMatch playerMatch,
+		int planeId)
 	{
-		if (planeObjectRef.TryGet(out NetworkObject planeObject))
+		if (!planeObjectRef.TryGet(out NetworkObject planeObject) || planeObject == null)
 		{
-			foreach (var player in Players)
-			{
-				Debug.Log($"id={player.Id} name={player.Player.Name}");
-			}
-
-			Owning owning = planeObject.GetComponent<Owning>();
-			var playerIndex = GetPlayerIndex(playerId);
-			AirplaneInfo airplaneInfo = new AirplaneInfo { 
-				Id = planeId, 
-				GameObject = planeObject.gameObject, 
-				Owning = owning, 
-				Player = Players[playerIndex] 
-			};
-
-			if (playerId == HostPlayer.Id)
-			{
-				HostPlane = airplaneInfo;
-				var controller = planeObject.AddComponent<AirplaneController>();
-				controller.ControllerData = airplaneControllerData;
-				
-				CameraOrbit.Instance.Target = planeObject.transform;
-			}
-
-			Airplanes[airplaneInfo.Id] = airplaneInfo;
-
-			planeSpawned?.Invoke(airplaneInfo);
+			Debug.LogWarning(
+				$"Не найден NetworkObject самолёта Id={planeId}.");
+			return;
 		}
+
+		Owning owning = planeObject.GetComponent<Owning>();
+
+		AirplaneInfo airplaneInfo = new AirplaneInfo
+		{
+			Id = planeId,
+			GameObject = planeObject.gameObject,
+			Owning = owning,
+			Player = playerMatch
+		};
+
+		Airplanes[airplaneInfo.Id] = airplaneInfo;
+
+		if (playerMatch.Player.Id == NetworkManager.Singleton.LocalClientId)
+		{
+			HostPlane = airplaneInfo;
+
+			if (planeObject.GetComponent<AirplaneController>() == null)
+			{
+				AirplaneController controller =
+					planeObject.gameObject.AddComponent<AirplaneController>();
+
+				controller.ControllerData = airplaneControllerData;
+			}
+
+			if (CameraOrbit.Instance != null)
+				CameraOrbit.Instance.Target = planeObject.transform;
+		}
+
+		planeSpawned?.Invoke(airplaneInfo);
 	}
 
 	private int SelectTeam()
 	{
-		int team1 = Utils.Enumerate(Players).Count(x => x.TeamId == 1);
-		int team2 = Utils.Enumerate(Players).Count(x => x.TeamId == 2);
-		return team1 < team2 ? 1 : 2;
+		int team1 = Utils.Enumerate(Players).Count(player => player.TeamId == 1);
+		int team2 = Utils.Enumerate(Players).Count(player => player.TeamId == 2);
+
+		return team1 <= team2 ? 1 : 2;
 	}
 
 	public void NewPlayer(Player player)
 	{
 		if (IsServer)
-		{
-			PlayerMatch playerMatch = AddPlayer(player);
-
-			
-		}
+			AddPlayer(player);
 	}
 
 	public void Reteam()
 	{
-		var shuffled = Utils.Enumerate(Players).OrderBy(_ => UnityEngine.Random.value).ToArray();
+		PlayerMatch[] shuffled = Utils.Enumerate(Players)
+			.OrderBy(_ => UnityEngine.Random.value)
+			.ToArray();
 
 		for (int i = 0; i < shuffled.Length; i++)
 		{
-			var index = GetPlayerIndex(shuffled[i].Id);
-			var newPlayer = Players[index];
-			newPlayer.TeamId = (i % 2) + 1;
-			Players[index] = newPlayer;
+			int index = GetPlayerIndex(shuffled[i].Id);
+
+			if (index < 0)
+				continue;
+
+			PlayerMatch player = Players[index];
+			player.TeamId = (i % 2) + 1;
+			Players[index] = player;
 		}
 	}
 
 	public void EndMatch()
 	{
-		int superiority = 0;
-		foreach (var player in Players)
+		if (!IsServer)
+			return;
+
+		if (!TryGetHostPlayer(out PlayerMatch hostPlayer))
 		{
-			superiority += player.TeamId == HostPlayer.TeamId ? player.Kills : -player.Kills;
+			Debug.LogWarning("Нельзя завершить матч: локальный игрок не найден.");
+			return;
 		}
 
-		GameSettings.Instance.BattleResult = superiority > 0 ? BattleResultType.Win : (superiority < 0 ? BattleResultType.Defeat : BattleResultType.Draw);
+		int superiority = 0;
+
+		foreach (PlayerMatch player in Players)
+		{
+			superiority += player.TeamId == hostPlayer.TeamId
+				? player.Kills
+				: -player.Kills;
+		}
+
+
+		GameSettings.Instance.BattleResult =
+			superiority > 0
+				? BattleResultType.Win
+				: superiority < 0
+					? BattleResultType.Defeat
+					: BattleResultType.Draw;
+
 		GameSettings.Instance.IsFinished = true;
 
-		Invoke("NextMatch", breakTime);
+		Invoke(nameof(NextMatch), breakTime);
 	}
 
 	public void NextMatch()
 	{
 		LoadLevelManager.Instance.ReloadLevel();
 	}
-
-	new void OnDestroy()
-	{
-		planeSpawned = null;
-		playerAdded = null;
-		destructed = null;
-		base.OnDestroy();
-	}
 }
 
-
-
+public enum DeathType
+{
+	Kill = 0,
+	Crash = 1,
+}
 
 public struct AirplaneInfo
 {
@@ -381,7 +549,6 @@ public struct AirplaneInfo
 	public Owning Owning;
 	public PlayerMatch Player;
 }
-
 
 public struct AirplaneInfoNet : INetworkSerializable
 {

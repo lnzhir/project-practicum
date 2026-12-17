@@ -16,6 +16,8 @@ public class AirplaneController : MonoBehaviour, InputSystem_Actions.IAirplaneAc
 	Vector2 move;
 	bool attackCannon = false;
 	bool look = false;
+	bool isFixed = false;
+	Vector3 lastCamForward;
 	private Vector2 smoothedDelta;
 
 	Airplane airplane;
@@ -65,7 +67,11 @@ public class AirplaneController : MonoBehaviour, InputSystem_Actions.IAirplaneAc
 
 	void PauseChanged(bool state)
 	{
-		enabled = !state;
+		isFixed = state;
+		if (isFixed && !look)
+		{
+			lastCamForward = CameraOrbit.Instance.transform.forward;
+		}
 	}
 
 	void LateUpdate()
@@ -87,62 +93,65 @@ public class AirplaneController : MonoBehaviour, InputSystem_Actions.IAirplaneAc
 		float t = 1f - Mathf.Exp(-controllerData.Smoothing * Time.unscaledDeltaTime);
 		smoothedDelta = Vector2.Lerp(smoothedDelta, rawDelta, t);
 
-		CameraOrbit.Instance.Angle +=
-			new Vector2(-smoothedDelta.y, smoothedDelta.x) * controllerData.MoveSensitivity;
+		if (!isFixed)
+		{
+			CameraOrbit.Instance.Angle +=
+				new Vector2(-smoothedDelta.y, smoothedDelta.x) * controllerData.MoveSensitivity;
+		}
+		
 	}
 
 	void FixedUpdate()
 	{
-		float targetYaw = 0;
-		float targetPitch = 0;
 		float rollCommand = 0;
-		if (!look)
+
+		Vector3 camForward = look || isFixed ? lastCamForward : CameraOrbit.Instance.transform.forward;
+		Vector3 localDir = transform.InverseTransformDirection(camForward).normalized;
+		Vector2 horizontalDir = new Vector2(localDir.x, localDir.z);
+
+		float targetYaw = Mathf.Atan2(localDir.x, localDir.z);
+
+		float horizontalLength = new Vector2(localDir.x, localDir.z).magnitude;
+		float targetPitch = Mathf.Atan2(localDir.y, horizontalLength);
+
+		if (horizontalDir.sqrMagnitude > 0.0001f)
 		{
-			Vector3 camForward = CameraOrbit.Instance.transform.forward;
-			Vector3 localDir = transform.InverseTransformDirection(camForward).normalized;
-			Vector2 horizontalDir = new Vector2(localDir.x, localDir.z);
+			float lateral = horizontalDir.normalized.x;
 
-			targetYaw = Mathf.Atan2(localDir.x, localDir.z);
+			if (localDir.z < 0f && Mathf.Abs(lateral) < 0.00001f)
+				lateral = 0f;
 
-			float horizontalLength = new Vector2(localDir.x, localDir.z).magnitude;
-			targetPitch = Mathf.Atan2(localDir.y, horizontalLength);
+			rollCommand = lateral * controllerData.MaxRoll;
+		}
 
-			if (horizontalDir.sqrMagnitude > 0.0001f)
+		rollCommand = Mathf.Clamp(
+			rollCommand * controllerData.RollPerYaw,
+			-controllerData.MaxRoll,
+			controllerData.MaxRoll
+		);
+
+		if (!isFixed)
+		{
+			airplane.ThrustPercent += Time.fixedDeltaTime * thrust * controllerData.ThrustSensitivity;
+
+			if (attackCannon)
 			{
-				float lateral = horizontalDir.normalized.x;
-
-				if (localDir.z < 0f && Mathf.Abs(lateral) < 0.00001f)
-					lateral = 0f;
-
-				rollCommand = lateral * controllerData.MaxRoll;
+				airplane.FireCannon();
 			}
-
-			rollCommand = Mathf.Clamp(
-				rollCommand * controllerData.RollPerYaw,
-				-controllerData.MaxRoll,
-				controllerData.MaxRoll
-			);
-
-			// float rollCommand = Mathf.Clamp(
-			// 	targetYaw * rollPerYaw,
-			// 	-maxRoll,
-			// 	maxRoll
-			// );
+		}
+		else
+		{
+			pitch = 0;
+			roll = 0;
+			yaw = 0;
 		}
 
 		airplane.SetControlSurfecesAngles(
 			pitch - targetPitch,
-			rollCommand + roll,
+			roll + rollCommand,
 			yaw - targetYaw,
 			0
 		);
-
-		airplane.ThrustPercent += Time.fixedDeltaTime * thrust * controllerData.ThrustSensitivity;
-
-		if (attackCannon)
-		{
-			airplane.FireCannon();
-		}
 	}
 
 	public void OnPitch(InputAction.CallbackContext context)
@@ -173,7 +182,7 @@ public class AirplaneController : MonoBehaviour, InputSystem_Actions.IAirplaneAc
 
 	public void OnLaunchMissile(InputAction.CallbackContext context)
 	{
-		if (context.performed)
+		if (!isFixed && context.performed)
 		{
 			airplane.FireMissile();
 		}
@@ -187,6 +196,7 @@ public class AirplaneController : MonoBehaviour, InputSystem_Actions.IAirplaneAc
 	public void OnOnlyLook(InputAction.CallbackContext context)
 	{
 		look = context.performed ? true : (context.canceled ? false : look);
+		lastCamForward = CameraOrbit.Instance.transform.forward;
 	}
 
 	public void OnZoom(InputAction.CallbackContext context)

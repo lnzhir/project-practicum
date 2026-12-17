@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using Unity.Properties;
 using Unity.Netcode;
+using System.Net;
 
 public class LevelsMenu : MonoBehaviour
 {
@@ -106,16 +107,14 @@ public class LevelsMenu : MonoBehaviour
 	void OnStartPressed()
 	{
 		LoadLevelManager.Instance.IsLocal = !m_multiplayerToggle.value;
+		
 		ConnectionManager.Instance.HostPlayer.Name = m_playerNameField.value;
 		if (m_multiplayerToggle.value)
 		{
 			ConnectionManager.Instance.StartHost(m_hostnameField.value, (ushort)m_portField.value);
 		}
-		// else
-		// {
-		// 	LoadLevelManager.Instance.LoadLevel(currentLevel);
-		// }
 		LoadLevelManager.Instance.LoadLevel(currentLevel);
+		
 	}
 
 	void OnServerStarted()

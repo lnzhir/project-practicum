@@ -1,52 +1,48 @@
-using UnityEngine;
-using Unity.Collections;
-using Unity.Netcode.Transports.UTP;
-using Unity.Netcode;
+using System.Linq;
 using System.Net;
+using Unity.Collections;
+using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
+using UnityEngine;
 
 public class ConnectionManager : SingletonNetworkPersistent<ConnectionManager>
 {
 	public Player HostPlayer;
-	public NetworkList<Player> Players { get; set; } = new NetworkList<Player>();
-	UnityTransport transport;
+	public NetworkList<Player> Players { get; private set; } = new NetworkList<Player>();
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-	void Start()
+	private UnityTransport transport;
+
+	private void Start()
 	{
 		transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
+
 		NetworkManager.Singleton.OnClientConnectedCallback += ClientConnected;
+		NetworkManager.Singleton.OnClientDisconnectCallback += ClientDisconnected;
+
 		LoadLevelManager.Instance.levelLoaded += OnLevelLoaded;
-	}
-
-	// Update is called once per frame
-	void Update()
-	{
-
 	}
 
 	private void OnLevelLoaded()
 	{
 		Debug.Log("levelLoaded");
 
-		if (IsServer)
-		{
+		if (IsServer && BattleManager.Instance != null)
 			BattleManager.Instance.InitPlayers(Utils.Enumerate(Players));
-		}
-	}
-
-	[Rpc(SendTo.Everyone)]
-	private void NewPlayerRpc(Player player)
-	{
-		
 	}
 
 	[Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
 	private void SendPlayerParamsServerRpc(Player player)
 	{
-		Players.Add(player);
-		//NewPlayerRpc(player);
+		foreach (Player existing in Players)
+		{
+			if (existing.Id == player.Id)
+				return;
+		}
 
-		if (LoadLevelManager.Instance.LevelIsLoaded)
+		Players.Add(player);
+
+		if (LoadLevelManager.Instance.LevelIsLoaded &&
+			BattleManager.Instance != null)
 		{
 			BattleManager.Instance.NewPlayer(player);
 		}
@@ -55,26 +51,33 @@ public class ConnectionManager : SingletonNetworkPersistent<ConnectionManager>
 	private void ClientConnected(ulong clientId)
 	{
 		Debug.Log($"client {clientId} connected");
-		
-		//AddPlayer("new player", clientId);
 
-		if (clientId == NetworkManager.Singleton.LocalClientId)
+		if (clientId != NetworkManager.Singleton.LocalClientId)
 		{
-			HostPlayer.Id = clientId;
-			SendPlayerParamsServerRpc(HostPlayer);
+			return;
 		}
+
+		HostPlayer.Id = clientId;
+		SendPlayerParamsServerRpc(HostPlayer);
 	}
 
-	
+	private void ClientDisconnected(ulong clientId)
+	{
+		Debug.Log($"client {clientId} disconnected: {NetworkManager.Singleton.DisconnectReason}");
+
+		Players.Remove(Utils.Enumerate(Players).First(x => x.Id == clientId));
+	}
 
 	public void StartHost(string hostname, ushort port)
 	{
-		IPAddress ipAddress;
-		if (!IPAddress.TryParse(hostname, out ipAddress) && !Utils.IsHostAvailable(ipAddress, port))
+		// Проверяем доступность только для IP-адреса.
+		// Если передано доменное имя, проверку выполняет сам транспорт.
+		if (IPAddress.TryParse(hostname, out IPAddress ipAddress) && !Utils.IsHostAvailable(ipAddress, port))
 		{
 			Debug.Log("Host is not available");
 			return;
 		}
+
 		transport.SetConnectionData(hostname, port);
 		NetworkManager.Singleton.StartHost();
 	}
@@ -90,16 +93,11 @@ public class ConnectionManager : SingletonNetworkPersistent<ConnectionManager>
 		Debug.Log($"PlayerDisconnects {clientId}");
 
 		if (clientId == 0)
-		{
 			NetworkManager.Singleton.Shutdown();
-		}
 	}
 
 	public override void OnNetworkSpawn()
 	{
-		if (IsServer)
-		{
-			//NetworkManager.Singleton.OnClientDisconnectCallback += PlayerDisconnects;
-		}
+		base.OnNetworkSpawn();
 	}
 }

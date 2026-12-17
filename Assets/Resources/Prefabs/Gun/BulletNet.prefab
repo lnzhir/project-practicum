@@ -10,8 +10,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4843876002211068}
   - component: {fileID: 54080685231865186}
-  - component: {fileID: 5022741508074922693}
   - component: {fileID: -66617086256368806}
+  - component: {fileID: 5022741508074922693}
   - component: {fileID: -2846065917638565155}
   - component: {fileID: 4166588632020551844}
   m_Layer: 6
@@ -64,25 +64,6 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 2
---- !u!114 &5022741508074922693
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1596997424927910}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a513adcc1b30a894486c63f85d72ee1a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Projectile
-  hitEffectPrefab: {fileID: 1742290259758598, guid: dca65537bd85bd84cb78fae3860119a3, type: 3}
-  targetLayers:
-    serializedVersion: 2
-    m_Bits: 128
-  ignoreLayers:
-    serializedVersion: 2
-    m_Bits: 0
 --- !u!114 &-66617086256368806
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -108,6 +89,26 @@ MonoBehaviour:
   AutoObjectParentSync: 1
   SyncOwnerTransformWhenParented: 1
   AllowOwnerToParent: 0
+--- !u!114 &5022741508074922693
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1596997424927910}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a513adcc1b30a894486c63f85d72ee1a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Projectile
+  ShowTopMostFoldoutHeaderGroup: 1
+  hitEffectPrefab: {fileID: 1742290259758598, guid: dca65537bd85bd84cb78fae3860119a3, type: 3}
+  targetLayers:
+    serializedVersion: 2
+    m_Bits: 128
+  ignoreLayers:
+    serializedVersion: 2
+    m_Bits: 0
 --- !u!114 &-2846065917638565155
 MonoBehaviour:
   m_ObjectHideFlags: 0

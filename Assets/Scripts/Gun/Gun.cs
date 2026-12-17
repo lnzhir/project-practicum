@@ -5,6 +5,7 @@ public abstract class Gun : MonoBehaviour {
 	protected virtual float FireDelay { get; }
 
 	public event Action recharged;
+	public bool IsRecharged { get; set; }
 
 	protected ParentInfo parentInfo;
 

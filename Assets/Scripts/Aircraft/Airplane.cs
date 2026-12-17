@@ -24,6 +24,7 @@ public class Airplane : NetworkBehaviour
 
 	AircraftPhysics aircraftPhysics;
 	Rigidbody rb;
+	NetworkObject networkObject;
 	LargeLaser.Plane currentPlane;
 	MissileLauncher missileLauncher;
 	List<GameObject> engineEffects = new List<GameObject>();
@@ -35,7 +36,8 @@ public class Airplane : NetworkBehaviour
 		set
 		{
 			thrustPercent = Mathf.Clamp01(value);
-			aircraftPhysics.SetThrustPercent(thrustPercent);
+			//aircraftPhysics.SetThrustPercent(thrustPercent);
+			SetThrustPercentServerRpc(thrustPercent);
 
 			Vector3 scaleFactor = Vector3.one * thrustPercent;
 			foreach (var engineTrail in engineEffects)
@@ -50,8 +52,9 @@ public class Airplane : NetworkBehaviour
 	void Awake()
 	{
 		aircraftPhysics = GetComponent<AircraftPhysics>();
-		rb = GetComponent<Rigidbody>();
 		missileLauncher = GetComponent<MissileLauncher>();
+		rb = GetComponent<Rigidbody>();
+		networkObject = GetComponent<NetworkObject>();
 		
 		currentPlane = LargeLaser.Plane.Create(new LargeLaser.PlaneInit()
         {
@@ -106,20 +109,26 @@ public class Airplane : NetworkBehaviour
 			var cannon = GameObject.Instantiate(cannonPrefab, cannonLocator.transform);
 			cannon.transform.localPosition = Vector3.zero;
 		}
+	}
 
+	void Start()
+	{
 		// инициализация ракет
 		
-		var missiles = GetComponentsInChildren<Transform>().Where(x => x.name == "Missile");
-		foreach (var missileTransform in missiles)
+		if (IsServer)
 		{
-			InitMissile(missileTransform);
+			// var missiles = GetComponentsInChildren<Transform>().Where(x => x.name == "Missile");
+			// foreach (var missileTransform in missiles)
+			// {
+			// 	InitMissile(missileTransform);
+			// }
 		}
 	}
 
 	private void InitMissile(Transform missileTransform)
 	{
-		Transform parent = missileTransform.parent;
-		GameObject missileClone = Instantiate(missilePrefab, parent, false);
+		GameObject missileClone = NetworkObjectSpawner.SpawnNewNetworkObject(missilePrefab);
+		//GameObject missileClone = Instantiate(missilePrefab, parent, false);
 		missileClone.transform.position = missileTransform.position;
 
 		Missile missile = missileClone.GetComponent<Missile>();
@@ -127,13 +136,40 @@ public class Airplane : NetworkBehaviour
 		missileLauncher.Missiles.Add(missile);
 		
 		missileTransform.parent = missileClone.transform;
+		missileTransform.transform.localPosition = Vector3.zero;
 	}
 
-	public void FireCannon()
+	[Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+	private void SetThrustPercentServerRpc(float value)
+	{
+		aircraftPhysics.SetThrustPercent(Mathf.Clamp01(value));
+	}
+
+	[Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+	private void FireCannonServerRpc()
 	{
 		foreach (var cannon in GetComponentsInChildren<Cannon>())
 		{
 			cannon.Fire();
+		}
+	}
+
+	public void FireCannon()
+	{
+		FireCannonServerRpc();
+	}
+
+	[Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+	private void FireMissileServerRpc()
+	{
+		if (missileLauncher.Missiles.Count == 0)
+		{
+			var missiles = GetComponentsInChildren<Transform>().Where(x => x.name == "Missile");
+			if (missiles.Count() > 0)
+			{
+				InitMissile(missiles.First());
+				missileLauncher.Fire();
+			}
 		}
 	}
 
@@ -146,10 +182,11 @@ public class Airplane : NetworkBehaviour
 		// Missile missile = missileClone.GetComponent<Missile>();
 		// missile.Launch();
 
-		missileLauncher.Fire();
+		FireMissileServerRpc();
 	}
 
-	public void SetControlSurfecesAngles(float pitch, float roll, float yaw, float flap)
+	[Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+	private void SetControlSurfecesAnglesServerRpc(float pitch, float roll, float yaw, float flap)
 	{
 		foreach (var surface in controlSurfaces)
 		{
@@ -183,6 +220,11 @@ public class Airplane : NetworkBehaviour
 			surfaceAngles[surface] = currentAngle;
 			surface.SetFlapAngle(currentAngle);
 		}
+	}
+
+	public void SetControlSurfecesAngles(float pitch, float roll, float yaw, float flap)
+	{
+		SetControlSurfecesAnglesServerRpc(pitch, roll, yaw, flap);
 	}
 
 	 // Update is called once per frame

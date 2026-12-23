@@ -54,6 +54,8 @@ public class Destructable : MonoBehaviour {
 
 	public void Hit(Owning bulletOwning, float damage)
 	{
+		Debug.Log($"damage {damage}");
+
 		if (bulletHitDamaging && !isDestructed) {
 			if (friendlyFire || !bulletOwning || !owning || owning.Team != bulletOwning.Team)
 			{

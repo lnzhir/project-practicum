@@ -106,7 +106,10 @@ public class BattleManager : SingletonNetwork<BattleManager>
 
 	private void ClientDisconnected(ulong clientId)
 	{
-		Players.Remove(Utils.Enumerate(Players).First(x => x.Player.Id == clientId));
+		if (IsServer && clientId != 0)
+		{
+			Players.Remove(Utils.Enumerate(Players).First(x => x.Player.Id == clientId));
+		}
 	}
 
 	public bool TryGetHostPlayer(out PlayerMatch player)
@@ -278,14 +281,27 @@ public class BattleManager : SingletonNetwork<BattleManager>
 		AirplaneInfo planeInfo = Airplanes.Values
 			.FirstOrDefault(info => info.GameObject == planeObject);
 
-		AirplaneInfo otherPlaneInfo = owning == null ? new AirplaneInfo {Id = -1} : Airplanes.Values
-			.FirstOrDefault(info => info.Owning == owning);
+		AirplaneInfo otherPlaneInfo = new AirplaneInfo {Id = -1}; 
+
+		if (owning != null)
+		{
+			otherPlaneInfo = Airplanes.Values.FirstOrDefault(info => info.Owning == owning);
+
+			int index2 = GetPlayerIndex(otherPlaneInfo.Player.Id);
+			PlayerMatch playerMatch2 = Players[index2];
+			playerMatch2.Kills += planeInfo.Player.TeamId == otherPlaneInfo.Player.TeamId ? -1 : 1;
+			Players[index2] = playerMatch2;
+		}
 
 		if (planeInfo.GameObject == null)
 		{
 			Debug.LogWarning("Не удалось определить самолёт при уничтожении.");
-			return;
 		}
+
+		int index = GetPlayerIndex(planeInfo.Player.Id);
+		PlayerMatch playerMatch = Players[index];
+		playerMatch.Death++;
+		Players[index] = playerMatch;
 
 		StartCoroutine(SpawnPlaneDelay(planeInfo.Player, spawnPoints[planeInfo.Player.TeamId], spawnDelayTime));
 		PlaneDestructedRpc(planeInfo.Id, otherPlaneInfo.Id, owning == null ? DeathType.Crash : DeathType.Kill);
@@ -502,6 +518,14 @@ public class BattleManager : SingletonNetwork<BattleManager>
 		if (!IsServer)
 			return;
 
+		EndMatchRpc();
+
+		Invoke(nameof(NextMatch), breakTime);
+	}
+
+	[Rpc(SendTo.Everyone)]
+	public void EndMatchRpc()
+	{
 		if (!TryGetHostPlayer(out PlayerMatch hostPlayer))
 		{
 			Debug.LogWarning("Нельзя завершить матч: локальный игрок не найден.");
@@ -517,17 +541,13 @@ public class BattleManager : SingletonNetwork<BattleManager>
 				: -player.Kills;
 		}
 
-
-		GameSettings.Instance.BattleResult =
-			superiority > 0
+		GameSettings.Instance.BattleResult = superiority > 0
 				? BattleResultType.Win
 				: superiority < 0
 					? BattleResultType.Defeat
 					: BattleResultType.Draw;
 
-		GameSettings.Instance.IsFinished = true;
-
-		Invoke(nameof(NextMatch), breakTime);
+		GameSettings.Instance.GameScreenState = GameScreenState.ResultScreen;
 	}
 
 	public void NextMatch()

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Unity.Properties;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -16,6 +17,8 @@ public class PlayerHUD : MonoBehaviour
 		public const string Team2 = "team2";
 		public const string Messages = "messages";
 		public const string RespawnLabel = "respawnLabel";
+		public const string Score = "score";
+		public const string Name = "name";
 	}
 
 	[SerializeField] private float messageLiveTime = 5f;
@@ -25,6 +28,8 @@ public class PlayerHUD : MonoBehaviour
 	[SerializeField] private Vector3 markerPlaneOffset = Vector3.zero;
 	[SerializeField] private Color markerFriendColor = Color.blue;
 	[SerializeField] private Color markerEnemyColor = Color.red;
+	[SerializeField] private VisualTreeAsset uxmlLeftPlayerLabel;
+	[SerializeField] private VisualTreeAsset uxmlRightPlayerLabel;
 
 	private VisualElement visualTree;
 	private VisualElement markers;
@@ -39,7 +44,7 @@ public class PlayerHUD : MonoBehaviour
 	private Label fpsLabel;
 
 	private readonly Dictionary<GameObject, VisualElement> planeMarkers = new();
-	private readonly Dictionary<int, Label> playerLabels = new();
+	private readonly Dictionary<int, VisualElement> playerLabels = new();
 	private readonly Dictionary<Label, float> messageLabels = new();
 
 	private VisualElement crossMarker;
@@ -84,12 +89,10 @@ public class PlayerHUD : MonoBehaviour
 		LoadLevelManager.Instance.levelUnloads += LevelUnloads;
 
 
-		GameSettings.Instance.pauseChanged -= PauseChanged;
-		GameSettings.Instance.isFinishedChanged -= PauseChanged;
+		GameSettings.Instance.gameScreenStateChanged -= PauseChanged;
 		GameSettings.Instance.gameStateChanged -= GameStateChanged;
 
-		GameSettings.Instance.pauseChanged += PauseChanged;
-		GameSettings.Instance.isFinishedChanged += PauseChanged;
+		GameSettings.Instance.gameScreenStateChanged += PauseChanged;
 		GameSettings.Instance.gameStateChanged += GameStateChanged;
 	}
 
@@ -98,18 +101,15 @@ public class PlayerHUD : MonoBehaviour
 		LoadLevelManager.Instance.levelLoaded -= LevelLoaded;
 		LoadLevelManager.Instance.levelUnloads -= LevelUnloads;
 
-		GameSettings.Instance.pauseChanged -= PauseChanged;
-		GameSettings.Instance.isFinishedChanged -= PauseChanged;
+		GameSettings.Instance.gameScreenStateChanged -= PauseChanged;
 		GameSettings.Instance.gameStateChanged -= GameStateChanged;
 	}
 
-	private void PauseChanged(bool state)
+	private void PauseChanged(GameScreenState state)
 	{
-		enabled = !GameSettings.Instance.IsPauseMenuOpen &&
-				  !GameSettings.Instance.IsFinished;
+		enabled = GameSettings.Instance.GameScreenState == GameScreenState.PlayerHUD && GameSettings.Instance.GameState == GlobalGameState.InGame;
 
-		if (enabled &&
-			GameSettings.Instance.GameState == GlobalGameState.InGame)
+		if (enabled)
 		{
 			Utils.SetCursorVisible(false);
 		}
@@ -150,6 +150,8 @@ public class PlayerHUD : MonoBehaviour
 	private void AddMessage(string msg)
 	{
 		Label label = new Label(msg);
+		label.style.paddingBottom = 0;
+		label.style.paddingTop = 0;
 		messageLabels[label] = messageLiveTime;
 		messages.Add(label);
 	}
@@ -165,7 +167,7 @@ public class PlayerHUD : MonoBehaviour
 
 	private void PlayerRemoved(PlayerMatch player)
 	{
-		if (playerLabels.TryGetValue(player.Id, out Label oldLabel))
+		if (playerLabels.TryGetValue(player.Id, out VisualElement oldLabel))
 		{
 			oldLabel.RemoveFromHierarchy();
 			playerLabels.Remove(player.Id);
@@ -202,6 +204,13 @@ public class PlayerHUD : MonoBehaviour
 			$"{otherPlane.Player.Player.Name} уничтожил игрока {plane.Player.Player.Name}" :
 			$"{plane.Player.Player.Name} разбился");
 
+		if (deathType == DeathType.Kill)
+		{
+			PlayerMatch playerMatch = Utils.Enumerate(BattleManager.Instance.Players).First(x => x.Id == otherPlane.Player.Id);
+			Label scoreLabel = playerLabels[playerMatch.Id].Q<Label>(UIElementNames.Score);
+			scoreLabel.text = playerMatch.Kills.ToString();
+		}
+
 		if (BattleManager.Instance.TryGetHostPlayer(out PlayerMatch hostPlayer) &&
 			plane.Player.Player.Id == hostPlayer.Player.Id)
 		{
@@ -225,14 +234,16 @@ public class PlayerHUD : MonoBehaviour
 		PlayerRemoved(player);
 
 		bool isFriend = player.TeamId == hostPlayer.TeamId;
-		Label label = new Label(player.Player.Name.ToString());
 
-		label.style.paddingBottom = 0;
-		label.style.paddingTop = 0;
-		label.style.color = Color.white;
+		// Label label = new Label(player.Player.Name.ToString());
+		// label.style.paddingBottom = 0;
+		// label.style.paddingTop = 0;
+		VisualElement root = isFriend ? uxmlLeftPlayerLabel.CloneTree() : uxmlRightPlayerLabel.CloneTree();
+		Label nameLabel = root.Q<Label>(UIElementNames.Name);
+		nameLabel.text = player.Player.Name.ToString();
 
-		(isFriend ? team1 : team2).Add(label);
-		playerLabels[player.Id] = label;
+		(isFriend ? team1 : team2).Add(root);
+		playerLabels[player.Id] = root;
 	}
 
 	private void AddPlaneMarker(AirplaneInfo plane, PlayerMatch hostPlayer)
@@ -336,6 +347,17 @@ public class PlayerHUD : MonoBehaviour
 
 	private void Update()
 	{
+		foreach (var label in messageLabels.Keys.ToArray())
+		{
+			messageLabels[label] -= Time.unscaledDeltaTime;
+
+			if (messageLabels[label] <= 0)
+			{
+				label.RemoveFromHierarchy();
+				messageLabels.Remove(label);
+			}
+		}
+
 		if (!updatedFPS)
 		{
 			updatedFPS = true;

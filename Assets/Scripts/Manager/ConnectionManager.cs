@@ -65,13 +65,14 @@ public class ConnectionManager : SingletonNetworkPersistent<ConnectionManager>
 	{
 		Debug.Log($"client {clientId} disconnected: {NetworkManager.Singleton.DisconnectReason}");
 
-		Players.Remove(Utils.Enumerate(Players).First(x => x.Id == clientId));
+		if (IsServer && clientId != 0)
+		{
+			Players.Remove(Utils.Enumerate(Players).First(x => x.Id == clientId));
+		}
 	}
 
 	public void StartHost(string hostname, ushort port)
 	{
-		// Проверяем доступность только для IP-адреса.
-		// Если передано доменное имя, проверку выполняет сам транспорт.
 		if (IPAddress.TryParse(hostname, out IPAddress ipAddress) && !Utils.IsHostAvailable(ipAddress, port))
 		{
 			Debug.Log("Host is not available");
@@ -96,8 +97,9 @@ public class ConnectionManager : SingletonNetworkPersistent<ConnectionManager>
 			NetworkManager.Singleton.Shutdown();
 	}
 
-	public override void OnNetworkSpawn()
+	public void Shutdown()
 	{
-		base.OnNetworkSpawn();
+		NetworkManager.Singleton.Shutdown();
+		LoadLevelManager.Instance.UnLoadLevel();
 	}
 }

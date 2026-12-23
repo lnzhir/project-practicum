@@ -17,7 +17,7 @@ MonoBehaviour:
   thrustForse: 2000
   thrustTime: 120
   thrustDelay: 0
-  forceDown: 0
+  forceDown: 10000
   maxDistance: 5000
   explosionRadius: 15
   explosionForce: 50000

@@ -138,7 +138,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &74466629
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -169,7 +169,7 @@ TerrainCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_TerrainData: {fileID: 15600000, guid: 6860629d77c44d046915d4ac08795d74, type: 2}
+  m_TerrainData: {fileID: 15600000, guid: c3f0db445810e344885589521a5237ab, type: 2}
   m_EnableTreeColliders: 1
 --- !u!218 &74466631
 Terrain:
@@ -223,25 +223,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 09f87b4ac4fc2604abbb87276420334e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  width: 1000
-  height: 50
-  scale: 1
+  width: 10000
+  height: 100
+  scale: 4
   rivers: 1
-  riverScale: 2
+  riverScale: 8
   noise:
-  - noiseType: 4
-    scale: 2
-    octaves: 2
-    persistence: 2
-    lacunarity: 2
+  - noiseType: 0
+    scale: 4
+    octaves: 4
+    persistence: 4
+    lacunarity: 4
     weight: 0.577
     filters:
-    - filterType: 3
-      exponent: 1
+    - filterType: 2
+      exponent: 4
       step: 0
       smoothness: 0
-      threshold: 0.146
-      power: 0
+      threshold: 0.586
+      power: 4
   beachHeight: 0.35
   seed: 9239.687
   prefabs:
@@ -296,6 +296,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1331418704}
   - component: {fileID: 1331418703}
+  - component: {fileID: 1331418705}
   m_Layer: 0
   m_Name: Directional Light
   m_TagString: Untagged
@@ -383,6 +384,35 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 50, y: -30, z: 0}
+--- !u!114 &1331418705
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1331418702}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1787143519
 GameObject:
   m_ObjectHideFlags: 0

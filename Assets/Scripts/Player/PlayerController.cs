@@ -41,8 +41,8 @@ public class PlayerController : MonoBehaviour, InputSystem_Actions.IPlayerAction
 	{
 		if (context.performed)
 		{
-			GameSettings.Instance.IsPauseMenuOpen = !GameSettings.Instance.IsPauseMenuOpen;
-			GameSettings.Instance.GameScreenState = GameSettings.Instance.IsPauseMenuOpen ? GameScreenState.PauseMenuScreen : GameScreenState.PlayerHUD;
+			GameSettings.Instance.GameScreenState = GameSettings.Instance.IsPauseMenuOpen ? GameScreenState.PlayerHUD : GameScreenState.PauseMenuScreen;
+			
 		}
 	}
 

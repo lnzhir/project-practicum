@@ -46,21 +46,24 @@ public class MissileAir : Missile
 
 			foreach (Collider col in hits)
 			{
-				// Приближённая проверка по центру коллайдера
-				Vector3 toTarget = col.bounds.center - transform.position;
-				float distToTarget = toTarget.magnitude;
-
-				if (distToTarget > missileAirData.ConusRange || distToTarget < 0.001f)
+				if (col.gameObject != ParentInfo.Instance)
 				{
-					continue;
-				}
+					// Приближённая проверка по центру коллайдера
+					Vector3 toTarget = col.bounds.center - transform.position;
+					float distToTarget = toTarget.magnitude;
 
-				float angle = Vector3.Angle(direction, toTarget);
+					if (distToTarget > missileAirData.ConusRange || distToTarget < 0.001f)
+					{
+						continue;
+					}
 
-				if (angle <= missileAirData.ConusHalfAngle && distance < bestDistance)
-				{
-					bestTarget = col;
-					bestDistance = distance;
+					float angle = Vector3.Angle(direction, toTarget);
+
+					if (angle <= missileAirData.ConusHalfAngle && distance < bestDistance)
+					{
+						bestTarget = col;
+						bestDistance = distance;
+					}
 				}
 			}
 
@@ -75,7 +78,7 @@ public class MissileAir : Missile
 				{
 					Vector3 targetPosition = bestTarget.bounds.center;
 
-					// Если цель движется — целимся в её примерное будущее положение.
+					// если цель движется целимся в её примерное будущее положение
 					Rigidbody targetRb = bestTarget.attachedRigidbody;
 					float timeToGo = Vector3.Distance(rb.position, targetPosition) / speed;
 
@@ -85,9 +88,6 @@ public class MissileAir : Missile
 					}
 
 					Vector3 r = targetPosition - rb.position;
-
-					// Укажите реальное ускорение, действующее на ракету.
-					// Для одной только гравитации используйте Physics.gravity.
 					Vector3 acceleration = Physics.gravity;
 
 					// v_aim = r/T − a*T/2
@@ -96,7 +96,7 @@ public class MissileAir : Missile
 					if (aimVelocity.sqrMagnitude > 0.001f)
 					{
 						float maxTurnRadians =
-								missileAirData.TurnSpeed * Mathf.Deg2Rad * Time.fixedDeltaTime;
+							missileAirData.TurnSpeed * Mathf.Deg2Rad * Time.fixedDeltaTime;
 
 						Vector3 newDirection = Vector3.RotateTowards(
 							velocity.normalized,
@@ -105,7 +105,7 @@ public class MissileAir : Missile
 							0f
 						);
 
-						// Сохраняем модуль скорости, меняем только её направление.
+						// сохраняем модуль скорости, меняем только её направление
 						rb.linearVelocity = newDirection * speed;
 						rb.MoveRotation(Quaternion.LookRotation(newDirection));
 					}

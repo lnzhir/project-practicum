@@ -164,12 +164,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e81c101a5a4fdf44b81412a8c969521c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHUD
+  messageLiveTime: 5
   maxCrossDistance: 3000
   crossMarkerSize: 3
   crossAsset: {fileID: 7388822144124034973, guid: 25ce02eaaa2dc9e498b9f19acde09c3c, type: 3}
   markerPlaneOffset: {x: 0, y: 10, z: 0}
   markerFriendColor: {r: 0, g: 0, b: 1, a: 1}
   markerEnemyColor: {r: 1, g: 0, b: 0, a: 1}
+  uxmlLeftPlayerLabel: {fileID: 9197481963319205126, guid: 46ec66dcfc425e740aa3d254ddb55c71, type: 3}
+  uxmlRightPlayerLabel: {fileID: 9197481963319205126, guid: 99cd0a91f8a5e0748b7e2b9db9585a14, type: 3}
 --- !u!114 &34764478
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -520,6 +523,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 482ecc7825a782042a717bee0b039ead, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ResultScreen
+  uxmlLeftPlayerCard: {fileID: 9197481963319205126, guid: d3d7fb75233611744ac6ed84c603f521, type: 3}
+  uxmlRightPlayerCard: {fileID: 9197481963319205126, guid: cddefe63b9056c04681552781d422541, type: 3}
+  uxmlHostPlayerCard: {fileID: 9197481963319205126, guid: 5d563757ae3f8ec45904c685fa0c2f2c, type: 3}
 --- !u!114 &1943159102
 MonoBehaviour:
   m_ObjectHideFlags: 0

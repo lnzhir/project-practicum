@@ -14,11 +14,11 @@ public class Airplane : NetworkBehaviour
 	[SerializeField]
 	GameObject trailPrefab;
 	[SerializeField]
-   GameObject enginePrefab;
+	GameObject enginePrefab;
 	[SerializeField]
-   GameObject cannonPrefab;
+	GameObject cannonPrefab;
 	[SerializeField]
-   GameObject missilePrefab;
+	GameObject missilePrefab;
 	[SerializeField]
 	List<AeroSurface> controlSurfaces = null;
 
@@ -36,7 +36,6 @@ public class Airplane : NetworkBehaviour
 		set
 		{
 			thrustPercent = Mathf.Clamp01(value);
-			//aircraftPhysics.SetThrustPercent(thrustPercent);
 			SetThrustPercentServerRpc(thrustPercent);
 
 			Vector3 scaleFactor = Vector3.one * thrustPercent;
@@ -113,16 +112,6 @@ public class Airplane : NetworkBehaviour
 
 	void Start()
 	{
-		// инициализация ракет
-		
-		if (IsServer)
-		{
-			// var missiles = GetComponentsInChildren<Transform>().Where(x => x.name == "Missile");
-			// foreach (var missileTransform in missiles)
-			// {
-			// 	InitMissile(missileTransform);
-			// }
-		}
 	}
 
 	private void InitMissile(Transform missileTransform)
@@ -130,6 +119,7 @@ public class Airplane : NetworkBehaviour
 		GameObject missileClone = NetworkObjectSpawner.SpawnNewNetworkObject(missilePrefab);
 		//GameObject missileClone = Instantiate(missilePrefab, parent, false);
 		missileClone.transform.position = missileTransform.position;
+		missileClone.transform.rotation = missileTransform.rotation;
 
 		Missile missile = missileClone.GetComponent<Missile>();
 		missile.enabled = false;

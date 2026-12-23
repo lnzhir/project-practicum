@@ -29,7 +29,7 @@ public class Projectile : Bullet {
 
     // Use this for initialization
    void Start () {
-		if (!NetworkManager.Singleton.IsServer)
+		if (!IsServer)
          return;
 
 		rb.AddForce (transform.forward * StartVelocity, ForceMode.VelocityChange);
@@ -41,7 +41,7 @@ public class Projectile : Bullet {
 	}
 
 	void FixedUpdate() {
-		if (!NetworkManager.Singleton.IsServer)
+		if (!IsServer)
          return;
 
 		if (Vector3.Distance (spawnPos, transform.position) > MaxDistance) {
@@ -56,7 +56,7 @@ public class Projectile : Bullet {
 			rb.linearVelocity.normalized, 
 			out RaycastHit hit, 
 			distance,
-			~ignoreLayers)
+			~ignoreLayers) && hit.transform.gameObject != ParentInfo.Instance
 		) {
 			//hit.collider.enabled = true;
 
@@ -78,9 +78,6 @@ public class Projectile : Bullet {
 					destructable.Hit(ParentInfo.Owning, Damage);
 				}
 			}
-
-			//Debug.DrawRay(transform.position, transform.forward * hit.distance, Color.red);
-
 			Destroy(gameObject);
 		}
 	}

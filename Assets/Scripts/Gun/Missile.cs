@@ -1,4 +1,5 @@
 using UnityEngine;
+using Unity.Netcode;
 
 public class Missile : Bullet
 {
@@ -50,8 +51,14 @@ public class Missile : Bullet
 			rb.linearVelocity += ParentInfo.Rigidbody.linearVelocity;
 		}
 
-		Invoke("UnLaunch", missileData.ThrustTime);
+		InstantiateTrailRpc();
 
+		Invoke("UnLaunch", missileData.ThrustTime);
+	}
+
+	[Rpc(SendTo.Everyone)]
+	private void InstantiateTrailRpc()
+	{
 		var trail = Instantiate(missileData.TrailPrefab, transform);
 		trail.transform.localPosition = Vector3.zero;
 	}
@@ -63,6 +70,30 @@ public class Missile : Bullet
 
 	protected void Detonate()
 	{
+		// смотрим кто попал под взрыв
+		Collider[] colliders = Physics.OverlapSphere(transform.position, missileData.ExplosionRadius);
+		foreach (Collider hit in colliders)
+		{
+			Debug.Log($"rocket hit {hit.name}");
+
+			// проверяем объект - целевой, если да, то смотрим разрушаемый ли он
+			if ((targetLayers & (1 << hit.gameObject.layer)) != 0)
+			{
+				Destructable destructable = hit.gameObject.GetComponent<Destructable>();
+				if (destructable)
+				{
+					destructable.Hit(ParentInfo.Owning, Damage - Damage*(int)(Vector3.Distance(transform.position, hit.transform.position)/missileData.ExplosionRadius));
+				}
+			}
+
+			// сообщаем объекту силу от взрыва
+			Rigidbody rb = hit.GetComponent<Rigidbody>();
+			if (rb != null)
+			{
+				rb.AddExplosionForce(missileData.ExplosionForce, transform.position, missileData.ExplosionRadius, 0.0f, ForceMode.Impulse);
+			}
+		}
+
 		// эффект взрыва
 		if (missileData.ExplosionEffectPrefab)
 		{
@@ -77,34 +108,10 @@ public class Missile : Bullet
 				child.localScale *= missileData.ExplosionRadius;
 			}
 		}
-
-		// смотрим кто попал под взрыв
-		Collider[] colliders = Physics.OverlapSphere(transform.position, missileData.ExplosionRadius);
-		foreach (Collider hit in colliders)
-		{
-			Debug.Log($"missile hit {hit.gameObject.name}");
-
-			// проверяем объект - целевой, если да, то смотрим разрушаемый ли он
-			if ((targetLayers & (1 << hit.gameObject.layer)) != 0)
-			{
-				Destructable destructable = hit.gameObject.GetComponent<Destructable>();
-				if (destructable)
-				{
-					destructable.Hit(ParentInfo.Owning, Damage - Damage*(int)(Vector3.Distance(transform.position, hit.transform.position)/missileData.ExplosionRadius));
-				}
-			}
-
-			Rigidbody rb = hit.GetComponent<Rigidbody>();
-			if (rb != null)
-			{
-				rb.AddExplosionForce(missileData.ExplosionForce, transform.position, missileData.ExplosionRadius, 0.0f, ForceMode.Impulse);
-			}
-		}
 		
 		Destroy(gameObject);
 	}
 
-	// Update is called once per frame
 	protected virtual void FixedUpdate()
 	{
 		if (launched)

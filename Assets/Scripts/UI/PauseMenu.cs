@@ -51,17 +51,16 @@ public class PauseMenu : MonoBehaviour
 
 	static void OnResumePressed()
 	{
-		GameSettings.Instance.IsPauseMenuOpen = false;
+		GameSettings.Instance.GameScreenState = GameScreenState.PlayerHUD;
 	}
 
 	static void OnSettingsPressed()
 	{
-		GameSettings.Instance.MainMenuState = MainMenuState.SettingsScreen;
 		GameSettings.Instance.GameScreenState = GameScreenState.SettingsScreen;
 	}
 
 	static void OnExitPressed()
 	{
-		LoadLevelManager.Instance.UnLoadLevel();
+		ConnectionManager.Instance.Shutdown();
 	}
 }

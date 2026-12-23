@@ -12,6 +12,7 @@ public partial class LoadLevelManager : SingletonNetworkPersistent<LoadLevelMana
 
 	public event Action levelLoaded;
 	public event Action levelUnloads;
+	public event Action levelUnloaded;
 
 	// Оставлено для совместимости с остальным проектом.
 	// Если NetworkManager запущен, сцены всё равно загружаются сетевым способом.
@@ -20,6 +21,7 @@ public partial class LoadLevelManager : SingletonNetworkPersistent<LoadLevelMana
 	public bool LevelIsLoaded { get; private set; }
 
 	private LevelData currentLevel;
+	private LevelData currentLevel2;
 
 	private bool IsNetworkSession =>
 		NetworkManager.Singleton != null &&
@@ -37,17 +39,7 @@ public partial class LoadLevelManager : SingletonNetworkPersistent<LoadLevelMana
 
 	private void OnEnable()
 	{
-		SceneManager.sceneLoaded -= OnSceneLoaded;
-		SceneManager.sceneUnloaded -= OnSceneUnloaded;
-
 		SceneManager.sceneLoaded += OnSceneLoaded;
-		SceneManager.sceneUnloaded += OnSceneUnloaded;
-	}
-
-	private void OnDisable()
-	{
-		SceneManager.sceneLoaded -= OnSceneLoaded;
-		SceneManager.sceneUnloaded -= OnSceneUnloaded;
 	}
 
 	private void ClientConnected(ulong clientId)
@@ -115,8 +107,7 @@ public partial class LoadLevelManager : SingletonNetworkPersistent<LoadLevelMana
 			}
 
 			GameSettings.Instance.GameState = GlobalGameState.MainMenu;
-			GameSettings.Instance.MainMenuState =
-				MainMenuState.MainMenuScreen;
+			GameSettings.Instance.MainMenuState = MainMenuState.MainMenuScreen;
 		}
 		catch (Exception exception)
 		{
@@ -130,6 +121,8 @@ public partial class LoadLevelManager : SingletonNetworkPersistent<LoadLevelMana
 		List<ulong> clientsCompleted,
 		List<ulong> clientsTimedOut)
 	{
+		//Debug.Log($"OnLoadEventCompleted IsServer={IsServer} currentLevel={currentLevel==null} sceneName={sceneName}");
+
 		if (!IsServer || currentLevel == null)
 			return;
 
@@ -140,39 +133,94 @@ public partial class LoadLevelManager : SingletonNetworkPersistent<LoadLevelMana
 		NetworkManager.Singleton.SceneManager.OnLoadEventCompleted -=
 			OnLoadEventCompleted;
 
-		SceneEventProgressStatus status =
-			NetworkManager.Singleton.SceneManager.LoadScene(
-				currentLevel.MapSceneName,
-				LoadSceneMode.Additive);
-
-		if (status != SceneEventProgressStatus.Started)
-		{
-			Debug.LogError(
-				$"Не удалось начать сетевую загрузку сцены " +
-				$"'{currentLevel.MapSceneName}'. Статус: {status}");
-		}
+		SceneEventProgressStatus status = NetworkManager.Singleton.SceneManager.LoadScene(
+			currentLevel.MapSceneName,
+			LoadSceneMode.Additive
+		);
 	}
 
 	private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
 	{
 		Debug.Log($"Сцена загружена: {scene.name}");
 
-		if (scene.name == menuSceneName)
-			LevelIsLoaded = false;
-
 		if (currentLevel == null)
 			return;
 
-		if (scene.name == currentLevel.LevelSceneName)
+		if ((IsServer || !IsNetworkSession) && scene.name == currentLevel.LevelSceneName)
 			SceneManager.SetActiveScene(scene);
 
 		if (scene.name == currentLevel.MapSceneName)
 			LevelLoadedInvoke();
 	}
 
+	private void UnloadLevelScene(string sceneName)
+	{
+		Debug.Log($"Сцена выгружена: {sceneName} {currentLevel == null}");
+
+		if (currentLevel != null)
+		{
+			if (sceneName == currentLevel.MapSceneName)
+			{
+				Scene levelScene = SceneManager.GetSceneByName(currentLevel.LevelSceneName);
+
+				if (!UnloadScene(levelScene))
+				{
+					LevelUnloadedInvoke();
+				}
+			}
+			
+			if (sceneName == currentLevel.LevelSceneName)
+			{
+				LevelUnloadedInvoke();
+			}
+		}
+	}
+
 	private void OnSceneUnloaded(Scene scene)
 	{
-		Debug.Log($"Сцена выгружена: {scene.name}");
+		SceneManager.sceneUnloaded -= OnSceneUnloaded;
+		UnloadLevelScene(scene.name);
+	}
+
+	private void OnUnLoadEventCompleted(
+		string sceneName,
+		LoadSceneMode mode,
+		List<ulong> clientsCompleted,
+		List<ulong> clientsTimedOut)
+	{
+		NetworkManager.Singleton.SceneManager.OnUnloadEventCompleted -= OnUnLoadEventCompleted;
+		UnloadLevelScene(sceneName);
+	}
+
+	private bool UnloadScene(Scene scene)
+	{
+		//Debug.Log($"Выгружаем {scene.name} {scene.IsValid()} {IsServer}");
+
+		if (scene.IsValid())
+		{
+			if (IsNetworkSession)
+			{
+				NetworkManager.Singleton.SceneManager.OnUnloadEventCompleted += OnUnLoadEventCompleted;
+				var progress = NetworkManager.Singleton.SceneManager.UnloadScene(scene);
+				Debug.Log($"Прогресс {progress}");
+			}
+			else
+			{
+				SceneManager.sceneUnloaded += OnSceneUnloaded;
+				SceneManager.UnloadSceneAsync(scene);
+			}
+			return true;
+		}
+		return false;
+	}
+
+	public void LevelUnloadedInvoke()
+	{
+		//Debug.Log("LevelUnloadedInvoke");
+
+		currentLevel = null;
+		LevelIsLoaded = false;
+		levelUnloaded?.Invoke();
 	}
 
 	public void LevelLoadedInvoke()
@@ -183,14 +231,15 @@ public partial class LoadLevelManager : SingletonNetworkPersistent<LoadLevelMana
 		LevelIsLoaded = true;
 
 		GameSettings.Instance.GameState = GlobalGameState.InGame;
-		GameSettings.Instance.IsPauseMenuOpen = false;
-		GameSettings.Instance.IsFinished = false;
+		GameSettings.Instance.GameScreenState = GameScreenState.PlayerHUD;
 
 		levelLoaded?.Invoke();
 	}
 
 	private async Task UnLoadLevelAsync()
 	{
+		//Debug.Log("UnLoadLevelAsync");
+
 		if (currentLevel == null)
 			return;
 
@@ -199,48 +248,26 @@ public partial class LoadLevelManager : SingletonNetworkPersistent<LoadLevelMana
 		Scene mapScene = SceneManager.GetSceneByName(currentLevel.MapSceneName);
 		Scene levelScene = SceneManager.GetSceneByName(currentLevel.LevelSceneName);
 
-		if (IsNetworkSession)
+		Debug.Log($"{IsNetworkSession} {mapScene.IsValid()} {levelScene.IsValid()}");
+
+		if (!UnloadScene(mapScene))
 		{
-			// В сетевой игре выгрузку запускает только сервер.
-			if (!IsServer)
+			if (!UnloadScene(levelScene))
 			{
-				LevelIsLoaded = false;
-				return;
-			}
-
-			if (mapScene.IsValid() && mapScene.isLoaded)
-			{
-				NetworkManager.Singleton.SceneManager.UnloadScene(mapScene);
-			}
-
-			if (levelScene.IsValid() && levelScene.isLoaded)
-			{
-				NetworkManager.Singleton.SceneManager.UnloadScene(levelScene);
+				LevelUnloadedInvoke();
 			}
 		}
-		else
-		{
-			if (mapScene.IsValid() && mapScene.isLoaded)
-				await SceneManager.UnloadSceneAsync(mapScene);
-
-			if (levelScene.IsValid() && levelScene.isLoaded)
-				await SceneManager.UnloadSceneAsync(levelScene);
-		}
-
-		LevelIsLoaded = false;
 	}
 
 	public async void UnLoadLevel()
 	{
+		//Debug.Log("UnLoadLevel");
+
 		GameSettings.Instance.GameState = GlobalGameState.Loading;
 
 		await UnLoadLevelAsync();
 
-		// В сетевой игре меню у клиентов и сервера уже может быть загружено.
-		Scene menuScene = SceneManager.GetSceneByName(menuSceneName);
-
-		if (!menuScene.IsValid() || !menuScene.isLoaded)
-			LoadMenuScene();
+		LoadMenuScene();
 	}
 
 	public void ReloadLevel()
@@ -251,70 +278,70 @@ public partial class LoadLevelManager : SingletonNetworkPersistent<LoadLevelMana
 			Debug.LogWarning("Нельзя перезагрузить уровень: currentLevel не задан.");
 	}
 
+	private async Task LoadLevelAsync()
+	{
+		//Debug.Log("LoadLevelAsync");
+
+		currentLevel = currentLevel2;
+
+		if (IsNetworkSession)
+		{
+			if (!IsServer)
+				return;
+
+			NetworkManager.Singleton.SceneManager.OnLoadEventCompleted -=
+				OnLoadEventCompleted;
+			NetworkManager.Singleton.SceneManager.OnLoadEventCompleted +=
+				OnLoadEventCompleted;
+
+			SceneEventProgressStatus status = NetworkManager.Singleton.SceneManager.LoadScene(
+				currentLevel.LevelSceneName,
+				LoadSceneMode.Additive
+			);
+		}
+		else
+		{
+			await SceneManager.LoadSceneAsync(
+				currentLevel.LevelSceneName,
+				LoadSceneMode.Additive);
+
+			await SceneManager.LoadSceneAsync(
+				currentLevel.MapSceneName,
+				LoadSceneMode.Additive);
+		}
+
+		levelUnloaded -= LoadLevel_;
+	}
+
+	private void LoadLevel_()
+	{
+		LoadLevelAsync();
+	}
+
+	
+
 	public async void LoadLevel(LevelData levelData)
 	{
-		if (levelData == null)
-		{
-			Debug.LogError("Нельзя загрузить уровень: levelData равен null.");
-			return;
-		}
-
 		GameSettings.Instance.GameState = GlobalGameState.Loading;
 
-		try
+		Scene menuScene = SceneManager.GetSceneByName(menuSceneName);
+		if (menuScene.IsValid())
+			await SceneManager.UnloadSceneAsync(menuScene);
+
+		currentLevel2 = levelData;
+
+		
+
+		if (currentLevel == null)
 		{
+			await LoadLevelAsync();
+		}
+		else
+		{
+			levelUnloaded -= LoadLevel_;
+			levelUnloaded += LoadLevel_;
 			await UnLoadLevelAsync();
-
-			Scene menuScene = SceneManager.GetSceneByName(menuSceneName);
-
-			if (menuScene.IsValid() && menuScene.isLoaded)
-				await SceneManager.UnloadSceneAsync(menuScene);
-
-			currentLevel = levelData;
-			LevelIsLoaded = false;
-
-			if (IsNetworkSession)
-			{
-				// Клиенты не запускают загрузку игровых сцен самостоятельно.
-				// Сцены загружает сервер, NGO передаёт их клиентам.
-				if (!IsServer)
-					return;
-
-				NetworkManager.Singleton.SceneManager.OnLoadEventCompleted -=
-					OnLoadEventCompleted;
-
-				NetworkManager.Singleton.SceneManager.OnLoadEventCompleted +=
-					OnLoadEventCompleted;
-
-				SceneEventProgressStatus status =
-					NetworkManager.Singleton.SceneManager.LoadScene(
-						levelData.LevelSceneName,
-						LoadSceneMode.Additive);
-
-				if (status != SceneEventProgressStatus.Started)
-				{
-					NetworkManager.Singleton.SceneManager.OnLoadEventCompleted -=
-						OnLoadEventCompleted;
-
-					Debug.LogError(
-						$"Не удалось начать сетевую загрузку сцены " +
-						$"'{levelData.LevelSceneName}'. Статус: {status}");
-				}
-			}
-			else
-			{
-				await SceneManager.LoadSceneAsync(
-					levelData.LevelSceneName,
-					LoadSceneMode.Additive);
-
-				await SceneManager.LoadSceneAsync(
-					levelData.MapSceneName,
-					LoadSceneMode.Additive);
-			}
 		}
-		catch (Exception exception)
-		{
-			Debug.LogException(exception);
-		}
+		
 	}
 }

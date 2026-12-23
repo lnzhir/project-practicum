@@ -21,6 +21,7 @@ public enum GameScreenState
 	PlayerHUD,
 	SettingsScreen,
 	PauseMenuScreen,
+	ResultScreen
 }
 
 public enum MainMenuState
@@ -89,6 +90,9 @@ public class GameSettings : INotifyBindablePropertyChanged
 			Notify(PlayerHUDStylePropertyName);
 			Notify(BattleResultStylePropertyName);
 			Notify(SplashScreenStylePropertyName);
+			Notify(BattleResultStylePropertyName);
+
+			Debug.Log($"{GameSettings.Instance.GameState} {GameSettings.Instance.GameScreenState}");
 
 			gameStateChanged?.Invoke(value);
 		}
@@ -107,11 +111,15 @@ public class GameSettings : INotifyBindablePropertyChanged
 
 			m_GameScreenState = value;
 
+			Notify(MainScreenStylePropertyName);
 			Notify(LevelsMenuStylePropertyName);
 			Notify(ServersMenuStylePropertyName);
 			Notify(PauseMenuStylePropertyName);
 			Notify(PlayerHUDStylePropertyName);
 			Notify(SettingsStylePropertyName);
+			Notify(BattleResultStylePropertyName);
+
+			Debug.Log($"{GameSettings.Instance.GameState} {GameSettings.Instance.GameScreenState}");
 
 			gameScreenStateChanged?.Invoke(value);
 		}
@@ -140,48 +148,53 @@ public class GameSettings : INotifyBindablePropertyChanged
 		}
 	}
 
-	bool m_IsPauseMenuOpen = false;
-	public bool IsPauseMenuOpen
-	{
-		get => m_IsPauseMenuOpen;
-		set
-		{
-			if (m_IsPauseMenuOpen == value)
-			{
-				return;
-			}
+	// bool m_IsPauseMenuOpen = false;
+	// public bool IsPauseMenuOpen
+	// {
+	// 	get => m_IsPauseMenuOpen;
+	// 	set
+	// 	{
+	// 		if (m_IsPauseMenuOpen == value)
+	// 		{
+	// 			return;
+	// 		}
 
-			m_IsPauseMenuOpen = value;
+	// 		m_IsPauseMenuOpen = value;
 
-			Notify(PlayerHUDStylePropertyName);
-			Notify(MainScreenStylePropertyName);
-			Notify(PauseMenuStylePropertyName);
-			Notify(SettingsStylePropertyName);
+	// 		Notify(PlayerHUDStylePropertyName);
+	// 		Notify(MainScreenStylePropertyName);
+	// 		Notify(PauseMenuStylePropertyName);
+	// 		Notify(SettingsStylePropertyName);
 
-			pauseChanged?.Invoke(value);
-		}
-	}
+	// 		pauseChanged?.Invoke(value);
+	// 	}
+	// }
 
-	bool m_IsFinished = false;
-	public bool IsFinished
-	{
-		get => m_IsFinished;
-		set
-		{
-			if (m_IsFinished == value)
-			{
-				return;
-			}
+	public bool IsPauseMenuOpen { get => GameScreenState == GameScreenState.PauseMenuScreen; }
 
-			m_IsFinished = value;
 
-			Notify(PauseMenuStylePropertyName);
-			Notify(BattleResultStylePropertyName);
-			Notify(PlayerHUDStylePropertyName);
+	// bool m_IsFinished = false;
+	// public bool IsFinished
+	// {
+	// 	get => m_IsFinished;
+	// 	set
+	// 	{
+	// 		if (m_IsFinished == value)
+	// 		{
+	// 			return;
+	// 		}
 
-			isFinishedChanged?.Invoke(value);
-		}
-	}
+	// 		m_IsFinished = value;
+
+	// 		Notify(PauseMenuStylePropertyName);
+	// 		Notify(BattleResultStylePropertyName);
+	// 		Notify(PlayerHUDStylePropertyName);
+
+	// 		isFinishedChanged?.Invoke(value);
+	// 	}
+	// }
+
+	public bool IsFinished { get => GameScreenState == GameScreenState.ResultScreen; }
 
 	int m_planeKills = 0;
 	public int PlaneKills
@@ -240,7 +253,8 @@ public class GameSettings : INotifyBindablePropertyChanged
 	
 	public static readonly string MainScreenStylePropertyName = nameof(MainScreenStyle);
 	[CreateProperty]
-	DisplayStyle MainScreenStyle => m_GameState == GlobalGameState.MainMenu || (m_GameState == GlobalGameState.InGame && m_IsPauseMenuOpen) ? 
+	DisplayStyle MainScreenStyle => m_GameState == GlobalGameState.MainMenu || 
+									(m_GameState == GlobalGameState.InGame && (IsPauseMenuOpen || m_GameScreenState == GameScreenState.SettingsScreen)) ? 
 									DisplayStyle.Flex : DisplayStyle.None;
 	public static readonly string MainMenuStylePropertyName = nameof(MainMenuStyle);
 	[CreateProperty]
@@ -262,25 +276,23 @@ public class GameSettings : INotifyBindablePropertyChanged
 
 	public static readonly string SettingsStylePropertyName = nameof(SettingsStyle);
 	[CreateProperty]
-	DisplayStyle SettingsStyle => (m_GameState == GlobalGameState.MainMenu || m_GameState == GlobalGameState.InGame) && 
-									MainMenuState == MainMenuState.SettingsScreen ? 
+	DisplayStyle SettingsStyle => (m_GameState == GlobalGameState.MainMenu && m_MainMenuState == MainMenuState.SettingsScreen) || 
+									(m_GameState == GlobalGameState.InGame && m_GameScreenState == GameScreenState.SettingsScreen)  ? 
 									DisplayStyle.Flex : DisplayStyle.None;
 
 	public static readonly string PauseMenuStylePropertyName = nameof(PauseMenuStyle);
 	[CreateProperty]
-	DisplayStyle PauseMenuStyle => m_GameState == GlobalGameState.InGame && m_GameScreenState == GameScreenState.PauseMenuScreen 
-									&& m_IsPauseMenuOpen && !m_IsFinished ? 
+	DisplayStyle PauseMenuStyle => m_GameState == GlobalGameState.InGame && IsPauseMenuOpen ? 
 									DisplayStyle.Flex : DisplayStyle.None;
 
 	public static readonly string BattleResultStylePropertyName = nameof(BattleResultStyle);
 	[CreateProperty]
-	DisplayStyle BattleResultStyle => m_GameState == GlobalGameState.InGame && 
-									m_IsFinished ? 
+	DisplayStyle BattleResultStyle => m_GameState == GlobalGameState.InGame && m_GameScreenState == GameScreenState.ResultScreen ? 
 									DisplayStyle.Flex : DisplayStyle.None;
 
 	public static readonly string PlayerHUDStylePropertyName = nameof(PlayerHUDStyle);
 	[CreateProperty]
-	DisplayStyle PlayerHUDStyle => m_GameState == GlobalGameState.InGame && !m_IsFinished && !m_IsPauseMenuOpen ? 
+	DisplayStyle PlayerHUDStyle => m_GameState == GlobalGameState.InGame && m_GameScreenState == GameScreenState.PlayerHUD ? 
 									DisplayStyle.Flex : DisplayStyle.None;
 
 	public static readonly string SplashScreenStylePropertyName = nameof(SplashScreenStyle);

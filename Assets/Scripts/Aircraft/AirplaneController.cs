@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// Обратите внимание на Console.WriteLine -> в Unity нужно использовать Debug.Log
+
 public class AirplaneController : MonoBehaviour, InputSystem_Actions.IAirplaneActions
 {	
 	[SerializeField]
@@ -40,8 +40,7 @@ public class AirplaneController : MonoBehaviour, InputSystem_Actions.IAirplaneAc
 	{
 		m_Actions.Dispose();     
 
-		GameSettings.Instance.pauseChanged -= PauseChanged;
-		GameSettings.Instance.isFinishedChanged -= PauseChanged;
+		GameSettings.Instance.gameScreenStateChanged -= PauseChanged;
 	}
 
 	void OnEnable()
@@ -60,14 +59,13 @@ public class AirplaneController : MonoBehaviour, InputSystem_Actions.IAirplaneAc
 
 		//RebindManager.Instance.StartRebinding(m_Actions.Player.Pitch, InputActionExtensions.GetBindingIndexForPart(m_Actions.Player.Pitch, "Positive"));
 
-		GameSettings.Instance.pauseChanged += PauseChanged;
-		GameSettings.Instance.isFinishedChanged += PauseChanged;
+		GameSettings.Instance.gameScreenStateChanged += PauseChanged;
 	}
 
 
-	void PauseChanged(bool state)
+	void PauseChanged(GameScreenState state)
 	{
-		isFixed = state;
+		isFixed = GameSettings.Instance.IsPauseMenuOpen || GameSettings.Instance.IsFinished || GameSettings.Instance.GameScreenState == GameScreenState.SettingsScreen;
 		if (isFixed && !look)
 		{
 			lastCamForward = CameraOrbit.Instance.transform.forward;

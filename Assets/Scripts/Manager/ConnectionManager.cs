@@ -99,6 +99,11 @@ public class ConnectionManager : SingletonNetworkPersistent<ConnectionManager>
 
 	public void Shutdown()
 	{
+		if (IsServer)
+		{
+			Players.Clear();
+		}
+
 		NetworkManager.Singleton.Shutdown();
 		LoadLevelManager.Instance.UnLoadLevel();
 	}

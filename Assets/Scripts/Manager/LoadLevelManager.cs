@@ -44,28 +44,25 @@ public partial class LoadLevelManager : SingletonNetworkPersistent<LoadLevelMana
 
 	private void ClientConnected(ulong clientId)
 	{
-		if (!IsServer)
-			return;
-
-		if (clientId == NetworkManager.Singleton.LocalClientId)
-			return;
-
-		var sendParams = new ClientRpcParams
+		if (IsServer && clientId != NetworkManager.Singleton.LocalClientId)
 		{
-			Send = new ClientRpcSendParams
+			var sendParams = new ClientRpcParams
 			{
-				TargetClientIds = new[] { clientId }
-			}
-		};
+				Send = new ClientRpcSendParams
+				{
+					TargetClientIds = new[] { clientId }
+				}
+			};
 
-		SendCurrentLevelClientRpc(
-			new LevelDataNet
-			{
-				Title = currentLevel.Title,
-				LevelSceneName = currentLevel.LevelSceneName,
-				MapSceneName = currentLevel.MapSceneName
-			},
-			sendParams);
+			SendCurrentLevelClientRpc(
+				new LevelDataNet
+				{
+					Title = currentLevel.Title,
+					LevelSceneName = currentLevel.LevelSceneName,
+					MapSceneName = currentLevel.MapSceneName
+				},
+				sendParams);
+		}
 	}
 
 	[ClientRpc]
@@ -225,6 +222,8 @@ public partial class LoadLevelManager : SingletonNetworkPersistent<LoadLevelMana
 
 	public void LevelLoadedInvoke()
 	{
+		Debug.Log("LevelLoadedInvoke");
+
 		if (LevelIsLoaded)
 			return;
 

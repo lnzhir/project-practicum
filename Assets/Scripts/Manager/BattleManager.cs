@@ -317,6 +317,8 @@ public class BattleManager : SingletonNetwork<BattleManager>
 
 	private void SpawnPlane(PlayerMatch player, Transform spawnPoint)
 	{
+		Debug.Log($"Spawn plane {player.Player.Name}");
+
 		GameObject planeObject = NetworkObjectSpawner.SpawnNewNetworkObject(planePrefab);
 
 		planeObject.transform.rotation = spawnPoint.rotation;
